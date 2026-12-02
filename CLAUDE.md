@@ -53,6 +53,6 @@ No tests, linter or formatter are configured. Verify a change by running `npm ru
 
 ## Deploy
 
-GitHub Pages via `.github/workflows/deploy.yml`: every push to `main` runs `npm ci && npm run build` and publishes `dist/`. Repo: https://github.com/avitheret/pitstop-site, live at https://avitheret.github.io/pitstop-site/.
+GitHub Pages via `.github/workflows/deploy.yml`: every push to `main` runs `npm ci && npm run build` and publishes `dist/`. Repo: https://github.com/PS-Digital-Heb/pitstop-site (org repo, push as `avi-pitstop`), live at https://ps-digital-heb.github.io/pitstop-site/. The repo must stay **public**: the org is on GitHub Free, which doesn't serve Pages from private repos (making it private stops deploys). The old repo `avitheret/pitstop-site` is retired; don't push there.
 
 **Standing rule from the owner:** when a task is finished and works locally (`npm run build` passes and the page checks out in the dev server), commit and push to `main` without asking, which deploys it. Then confirm the "Deploy site" run passed (`gh run watch`). Don't push half-finished or broken work.
