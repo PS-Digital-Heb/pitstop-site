@@ -3,6 +3,23 @@ const $ = (s, el=document) => el.querySelector(s);
 const $$ = (s, el=document) => [...el.querySelectorAll(s)];
 const ils = n => '₪' + n.toLocaleString('en-US');
 const byId = id => P.find(p => p.id === id);
+// Pages built from data.js exist as static files (product-<id>.html, category-<key>.html).
+// Products and categories added later in the admin dashboard use the generic pages with a query string.
+const BASE_P = new Set(P.map(p => p.id)), BASE_C = new Set(Object.keys(CATS));
+const pUrl = id => BASE_P.has(id) ? `product-${id}.html` : `product.html?id=${encodeURIComponent(id)}`;
+const cUrl = k => BASE_C.has(k) ? `category-${k}.html` : `category.html?cat=${encodeURIComponent(k)}`;
+const qs = k => { try { return new URLSearchParams(location.search).get(k); } catch(e){ return null; } };
+// Replace the catalogue in place (P and CATS are consts that the whole file reads).
+function applyCatalog(c){
+  if (!c || !Array.isArray(c.products) || !Array.isArray(c.cats)) return false;
+  P.splice(0, P.length, ...c.products);
+  Object.keys(CATS).forEach(k => delete CATS[k]);
+  c.cats.forEach(([k, v]) => { CATS[k] = v; });
+  return true;
+}
+const catalogNow = () => ({products: JSON.parse(JSON.stringify(P)), cats: Object.entries(CATS).map(([k,v]) => [k, {...v}])});
+const SEED = catalogNow();   // data.js as shipped
+applyCatalog(Store.cachedCatalog());
 const bd = s => String(s).replace(/[A-Za-z0-9][A-Za-z0-9 .+\-]*[A-Za-z0-9+]/g, m=>`<bdi>${m}</bdi>`);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -198,7 +215,7 @@ const setVeh = v => { state.veh=v; state.car = v ? (CARS[v.fit]?v.fit:'none') : 
 function card(p){
   const b = p.badge ? `<span class="badge ${p.badge==='מבצע'?'sale':p.badge==='חדש'?'new':''}">${p.badge}</span>` : '';
   const m = k => `<bdi>${carShort(k)}</bdi>`; const fits = p.fit.length>2 ? `${m(p.fit[0])}, ${m(p.fit[1])} ועוד ${p.fit.length-2}` : p.fit.map(m).join(', ');
-  return `<a class="card" href="product-${p.id}.html">
+  return `<a class="card" href="${pUrl(p.id)}">
     <div class="shot">${b}${art(p.art)}</div>
     <div class="body">
       <span class="brand">${p.brand}</span>
@@ -331,7 +348,7 @@ function Home(){
 
   <section class="wrap" style="padding-bottom:clamp(64px,8vw,112px)">
     <div class="sec-head"><div><span class="eyebrow">קנו לפי קטגוריה</span><h2 class="display h2">לפי מערכת ברכב</h2></div><a class="btn btn-ghost btn-sm" href="products.html">לכל המוצרים <span class="arrow">←</span></a></div>
-    <div class="cats">${Object.entries(CATS).map(([k,c],i)=>`<a class="cat" href="category-${k}.html"><span class="cat-num" aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${icon(c.icon)}<b>${c.name}</b><small><span>${nProd(P.filter(p=>p.cat===k).length)}</span><span class="go" aria-hidden="true">←</span></small></a>`).join('')}<a class="cat cat-all" href="products.html"><span class="cat-num" aria-hidden="true">${String(Object.keys(CATS).length+1).padStart(2,'0')}</span><b>כל הקטלוג</b><small><span>${P.length} מוצרים</span><span class="go" aria-hidden="true">←</span></small></a></div>
+    <div class="cats">${Object.entries(CATS).map(([k,c],i)=>`<a class="cat" href="${cUrl(k)}"><span class="cat-num" aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${icon(c.icon)}<b>${c.name}</b><small><span>${nProd(P.filter(p=>p.cat===k).length)}</span><span class="go" aria-hidden="true">←</span></small></a>`).join('')}<a class="cat cat-all" href="products.html"><span class="cat-num" aria-hidden="true">${String(Object.keys(CATS).length+1).padStart(2,'0')}</span><b>כל הקטלוג</b><small><span>${P.length} מוצרים</span><span class="go" aria-hidden="true">←</span></small></a></div>
   </section>
 
   <section class="block story">
@@ -430,7 +447,7 @@ function ProductPage(p){
   const preset = p.fit.includes(state.car) ? state.car : '';
   return `
   <div class="wrap">
-    <nav class="crumbs" aria-label="פירורי לחם" style="padding-top:28px"><a href="index.html">ראשי</a><span>/</span><a href="products.html">מוצרים</a><span>/</span><a href="category-${p.cat}.html">${CATS[p.cat].name}</a><span>/</span><span>${bd(p.name)}</span></nav>
+    <nav class="crumbs" aria-label="פירורי לחם" style="padding-top:28px"><a href="index.html">ראשי</a><span>/</span><a href="products.html">מוצרים</a><span>/</span><a href="${cUrl(p.cat)}">${CATS[p.cat]?CATS[p.cat].name:''}</a><span>/</span><span>${bd(p.name)}</span></nav>
     <div class="pp">
       <div class="gallery">
         <div class="main" id="mainShot">${art(p.art)}</div>
@@ -649,6 +666,331 @@ function startHeroVideo(){
   if ('IntersectionObserver' in window) new IntersectionObserver(([e])=>{ if (!userPaused) e.isIntersecting ? play() : halt(); }, {threshold:.1}).observe(hero);
 }
 
+/* ---------- checkout (fake payment, test mode) ----------
+   No real charge: the card is checked locally (Luhn + expiry) and a test card decides the result.
+   The order is saved through Store.placeOrder with status 'pending' for the admin to approve. */
+const TEST_CARDS = {ok:'4242 4242 4242 4242', declined:'4000 0000 0000 0002'};
+const SHIP_FEE = 49;
+const co = {delivery:'pickup', done:null};
+const cartLines = () => cart.map(i=>{ const p=byId(i.id); const unit=p.price+(i.install?p.installPrice:0);
+  return {id:p.id, name:p.name, brand:p.brand, sku:p.sku||'', car:i.car, carLabel:CARS[i.car]?carName(i.car):'', qty:i.qty, price:p.price, install:!!i.install, installPrice:i.install?p.installPrice:0, line:unit*i.qty}; });
+const cartTotals = () => { const subtotal=cartLines().reduce((s,l)=>s+l.line,0); const shipping = co.delivery==='ship' && subtotal<500 ? SHIP_FEE : 0; return {subtotal, shipping, total:subtotal+shipping}; };
+const digits = s => String(s||'').replace(/\D/g,'');
+const luhn = n => { let s=0; [...n].reverse().forEach((d,i)=>{ let v=+d; if(i%2){ v*=2; if(v>9) v-=9; } s+=v; }); return n.length>=12 && s%10===0; };
+const cardBrand = n => /^4/.test(n)?'Visa':/^(5[1-5]|2[2-7])/.test(n)?'Mastercard':/^3[47]/.test(n)?'American Express':/^36|^30/.test(n)?'Diners':'כרטיס אשראי';
+const fmtDate = ms => new Date(ms).toLocaleString('he-IL', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+
+function checkoutSummary(){
+  const t=cartTotals();
+  return `<h2 class="display h3" style="margin:0 0 14px">סיכום הזמנה</h2>
+    <ul class="co-lines">${cartLines().map(l=>`<li><div><b>${bd(l.name)}</b><small>${l.qty} × ${ils(l.price)}${l.install?` + התקנה ${ils(l.installPrice)}`:''}</small>${l.carLabel?`<small>${l.carLabel}</small>`:''}</div><span class="mono">${ils(l.line)}</span></li>`).join('')}</ul>
+    <div class="co-tot"><span>סכום ביניים</span><span class="mono">${ils(t.subtotal)}</span></div>
+    <div class="co-tot"><span>${co.delivery==='ship'?'משלוח':'איסוף מהסדנה'}</span><span class="mono">${t.shipping?ils(t.shipping):'חינם'}</span></div>
+    <div class="co-tot big"><span>סה״כ לתשלום</span><span class="price">${ils(t.total)}</span></div>`;
+}
+function Checkout(){
+  if (co.done){ const o=co.done; return `
+  <div class="wrap co-done"><div class="admin-card" style="max-width:640px;margin:56px auto">
+    <span class="eyebrow">התשלום אושר (מצב בדיקה)</span>
+    <h1 class="display h2" style="margin:12px 0 8px">תודה, ההזמנה התקבלה</h1>
+    <p class="lead" style="margin:0 0 20px">מספר הזמנה <b class="mono ltr">${esc(o.number)}</b>. נחזור אליכם לתיאום ${o.delivery==='ship'?'המשלוח':'האיסוף וההתקנה'}.</p>
+    <table class="spec"><tbody>
+      <tr><th>סטטוס</th><td><span class="pill pending">ממתינה לאישור</span></td></tr>
+      <tr><th>סכום ששולם</th><td>${ils(o.total)}</td></tr>
+      <tr><th>אמצעי תשלום</th><td>${esc(o.payment.brand)} <span class="mono ltr">•••• ${esc(o.payment.last4)}</span></td></tr>
+      <tr><th>אסמכתה</th><td class="mono ltr">${esc(o.payment.txn)}</td></tr>
+    </tbody></table>
+    <p class="note" style="margin-top:20px">זהו תשלום בדיקה. לא בוצע חיוב אמיתי.</p>
+    <a class="btn btn-red" href="products.html" style="margin-top:20px">להמשך קנייה</a>
+  </div></div>`; }
+  if (!cart.length) return `<div class="wrap" style="padding-block:80px"><div class="empty"><b class="ondemand-h">הסל ריק</b>הוסיפו מוצרים לסל כדי להמשיך לתשלום. <a class="link-arrow" href="products.html" style="display:inline-block;margin-top:12px">למוצרים</a></div></div>`;
+  return `
+  <div class="page-head"><div class="wrap">
+    <nav class="crumbs" aria-label="פירורי לחם"><a href="index.html">ראשי</a><span>/</span><span>תשלום</span></nav>
+    <span class="eyebrow">קופה</span>
+    <h1 class="display h1" style="margin-top:12px">פרטים ותשלום</h1>
+  </div></div>
+  <div class="wrap co-grid">
+    <form id="coForm" novalidate>
+      <div class="test-banner" role="note"><b>מצב בדיקה: אין חיוב אמיתי.</b> כרטיס שמאושר: <bdi class="mono">${TEST_CARDS.ok}</bdi>, כרטיס שנדחה: <bdi class="mono">${TEST_CARDS.declined}</bdi>. כל תוקף עתידי וכל CVV.</div>
+      <fieldset class="admin-card"><legend>פרטי לקוח</legend>
+        <div class="fgrid">
+          <div class="field"><label for="coName">שם מלא *</label><input class="inp" id="coName" autocomplete="name" required></div>
+          <div class="field"><label for="coPhone">טלפון *</label><input class="inp ltr" id="coPhone" type="tel" autocomplete="tel" inputmode="tel" required></div>
+          <div class="field span2"><label for="coEmail">אימייל</label><input class="inp ltr" id="coEmail" type="email" autocomplete="email"></div>
+        </div>
+      </fieldset>
+      <fieldset class="admin-card"><legend>איסוף או משלוח</legend>
+        <label class="check"><input type="radio" name="coDel" value="pickup" ${co.delivery==='pickup'?'checked':''}><span>איסוף מהסדנה, החורטים 6 חולון (חינם, ההתקנה מתואמת טלפונית)</span></label>
+        <label class="check" style="margin-top:10px"><input type="radio" name="coDel" value="ship" ${co.delivery==='ship'?'checked':''}><span>משלוח עד הבית (חינם מעל ₪500, אחרת ${ils(SHIP_FEE)})</span></label>
+        <div class="fgrid" id="coShip" ${co.delivery==='ship'?'':'hidden'} style="margin-top:14px">
+          <div class="field"><label for="coCity">עיר *</label><input class="inp" id="coCity" autocomplete="address-level2"></div>
+          <div class="field"><label for="coAddr">רחוב ומספר *</label><input class="inp" id="coAddr" autocomplete="street-address"></div>
+        </div>
+        <div class="field" style="margin-top:14px"><label for="coNotes">הערות להזמנה</label><textarea class="inp" id="coNotes" rows="2"></textarea></div>
+      </fieldset>
+      <fieldset class="admin-card"><legend>תשלום בכרטיס אשראי</legend>
+        <div class="fgrid">
+          <div class="field span2"><label for="ccNum">מספר כרטיס *</label><input class="inp ltr mono" id="ccNum" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="23"></div>
+          <div class="field"><label for="ccExp">תוקף (MM/YY) *</label><input class="inp ltr mono" id="ccExp" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5"></div>
+          <div class="field"><label for="ccCvv">CVV *</label><input class="inp ltr mono" id="ccCvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"></div>
+          <div class="field span2"><label for="ccName">שם בעל הכרטיס</label><input class="inp" id="ccName" autocomplete="cc-name"></div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-fillcard="ok" style="margin-top:12px">מילוי כרטיס בדיקה</button>
+      </fieldset>
+      <div class="err" id="coErr" role="alert"></div>
+      <button class="btn btn-red" type="submit" id="coPay" style="width:100%;justify-content:center">תשלום ${ils(cartTotals().total)}</button>
+    </form>
+    <aside class="admin-card co-sum" id="coSum">${checkoutSummary()}</aside>
+  </div>`;
+}
+function syncCheckout(){ const s=$('#coSum'); if (s) s.innerHTML=checkoutSummary(); const b=$('#coPay'); if (b && !b.disabled) b.textContent=`תשלום ${ils(cartTotals().total)}`; const sh=$('#coShip'); if (sh) sh.hidden = co.delivery!=='ship'; }
+async function submitCheckout(){
+  const err=$('#coErr'), val=id=>$('#'+id).value.trim(), fail=(m,id)=>{ err.textContent=m; if (id) $('#'+id).focus(); };
+  err.textContent='';
+  if (!val('coName')) return fail('נא למלא שם מלא.','coName');
+  if (digits(val('coPhone')).length<9) return fail('נא למלא מספר טלפון תקין.','coPhone');
+  if (co.delivery==='ship' && (!val('coCity')||!val('coAddr'))) return fail('נא למלא כתובת למשלוח.', !val('coCity')?'coCity':'coAddr');
+  const num=digits(val('ccNum')), exp=val('ccExp').match(/^(\d{2})\s*\/\s*(\d{2})$/), cvv=digits(val('ccCvv'));
+  if (!luhn(num)) return fail('מספר הכרטיס לא תקין.','ccNum');
+  if (!exp || +exp[1]<1 || +exp[1]>12 || new Date(2000+ +exp[2], +exp[1], 1) <= new Date()) return fail('תוקף הכרטיס לא תקין או שפג.','ccExp');
+  if (cvv.length<3) return fail('נא למלא CVV.','ccCvv');
+  const btn=$('#coPay'); btn.disabled=true; btn.innerHTML='<span class="spin" aria-hidden="true"></span> מעבד תשלום…';
+  await new Promise(r=>setTimeout(r,1400));   // feels like a gateway round-trip
+  if (num===digits(TEST_CARDS.declined)){ btn.disabled=false; syncCheckout(); return fail('העסקה נדחתה על ידי חברת האשראי (כרטיס בדיקה לדחייה). נסו כרטיס אחר.','ccNum'); }
+  const t=cartTotals();
+  const order={ customer:{name:val('coName'), phone:val('coPhone'), email:val('coEmail'), city:co.delivery==='ship'?val('coCity'):'', address:co.delivery==='ship'?val('coAddr'):'', notes:val('coNotes')},
+    delivery:co.delivery, items:cartLines(), subtotal:t.subtotal, shipping:t.shipping, total:t.total,
+    payment:{method:'test-card', brand:cardBrand(num), last4:num.slice(-4), txn:'TEST-'+Date.now().toString(36).toUpperCase(), paidMs:Date.now()} };
+  try { co.done = await Store.placeOrder(order); }
+  catch(e){ btn.disabled=false; syncCheckout(); return fail('לא הצלחנו לשמור את ההזמנה. בדקו את החיבור ונסו שוב.'); }
+  cart=[]; save(); renderCart(); render(); window.scrollTo(0,0);
+}
+document.addEventListener('click', e=>{ const b=e.target.closest('[data-fillcard]'); if (!b) return;
+  const n=TEST_CARDS[b.dataset.fillcard], d=new Date(); $('#ccNum').value=n; $('#ccExp').value=`12/${String(d.getFullYear()+2).slice(2)}`; $('#ccCvv').value='123'; if (!$('#ccName').value) $('#ccName').value=$('#coName').value; });
+document.addEventListener('change', e=>{ if (e.target.name==='coDel'){ co.delivery=e.target.value; syncCheckout(); } });
+document.addEventListener('input', e=>{
+  const t=e.target;
+  if (t.id==='ccNum'){ t.value=digits(t.value).slice(0,19).replace(/(\d{4})(?=\d)/g,'$1 '); }
+  if (t.id==='ccExp'){ const d=digits(t.value).slice(0,4); t.value = d.length>2 ? d.slice(0,2)+'/'+d.slice(2) : d; }
+});
+
+/* ---------- admin dashboard ---------- */
+const adm = {who:null, tab:'orders', orders:[], ofilter:'all', open:{}, q:'', pcat:'all', edit:null, editCat:null, busy:false, msg:''};
+const STATUS = {pending:'ממתינה', complete:'הושלמה'};
+const BADGES = ['', 'רב מכר', 'מבצע', 'חדש'];
+const slug = s => String(s||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48);
+
+function Admin(){ return `<div class="wrap admin" id="adminRoot"><div class="admin-card" style="margin:56px auto;max-width:420px;text-align:center">טוען…</div></div>`; }
+async function adminBoot(){
+  adm.who = await Store.currentAdmin().catch(()=>null);
+  if (adm.who) { await adminLoad(); return adminDraw(); }
+  adminDraw();
+  if (Store.demoLogin) setTimeout(()=>{ const f=$('#loginForm'); if (f && !adm.who) f.requestSubmit(); }, 500);   // demo: log in automatically
+}
+async function adminLoad(){
+  try { adm.orders = await Store.listOrders(); adm.msg=''; }
+  catch(e){ adm.msg = 'לא הצלחנו לטעון הזמנות: ' + (e.message||e); }
+}
+function adminDraw(){ const r=$('#adminRoot'); if (r) r.innerHTML = adm.who ? adminDash() : adminLogin(); }
+function adminLogin(){
+  const d=Store.demoLogin;
+  return `<form class="admin-card login" id="loginForm" autocomplete="on">
+    <img class="logo-for-dark" src="assets/logo-light.png" alt="PIT-STOP" width="200"><img class="logo-for-light" src="assets/logo-dark.png" alt="PIT-STOP" width="200">
+    <h1 class="display h3" style="margin:18px 0 4px">כניסת מנהל</h1>
+    <p class="muted" style="margin:0 0 18px">${d?'מצב דמו: מתחברים אוטומטית.':'הכניסה נשמרת בדפדפן הזה.'}</p>
+    <div class="field"><label for="lgUser">שם משתמש</label><input class="inp ltr" id="lgUser" name="username" autocomplete="username" value="avi" required></div>
+    <div class="field" style="margin-top:12px"><label for="lgPass">סיסמה</label><input class="inp ltr" id="lgPass" name="password" type="password" autocomplete="current-password" value="${d?esc(d.pass):''}" required></div>
+    <div class="err" id="lgErr" role="alert" style="margin-top:10px"></div>
+    <button class="btn btn-red" type="submit" style="width:100%;justify-content:center;margin-top:6px">כניסה</button>
+  </form>`;
+}
+function adminDash(){
+  const pend=adm.orders.filter(o=>o.status==='pending').length;
+  const tabs=[['orders',`הזמנות${pend?` <span class="count-dot">${pend}</span>`:''}`],['products',`מוצרים <small>${P.length}</small>`],['cats',`קטגוריות <small>${Object.keys(CATS).length}</small>`]];
+  return `
+  <div class="admin-top">
+    <div><span class="eyebrow">לוח ניהול</span><h1 class="display h2" style="margin:8px 0 0">פיטסטופ</h1></div>
+    <div class="admin-who"><span class="pill ${Store.mode==='firebase'?'complete':'pending'}">${Store.mode==='firebase'?'מחובר ל-Firebase':'מצב דמו: נשמר בדפדפן הזה'}</span><span class="muted ltr">${esc(adm.who.user)}</span><button class="btn btn-ghost btn-sm" type="button" data-adm="logout">יציאה</button></div>
+  </div>
+  <div class="seg admin-tabs" role="tablist">${tabs.map(([k,v])=>`<button type="button" role="tab" data-atab="${k}" aria-pressed="${adm.tab===k}">${v}</button>`).join('')}</div>
+  ${adm.msg?`<div class="note" style="margin-top:16px">${esc(adm.msg)}</div>`:''}
+  <div class="admin-body">${adm.tab==='orders'?adminOrders():adm.tab==='products'?(adm.edit?productForm():adminProducts()):adminCats()}</div>`;
+}
+
+function adminOrders(){
+  const all=adm.orders, list=all.filter(o=>adm.ofilter==='all'||o.status===adm.ofilter);
+  const done=all.filter(o=>o.status==='complete');
+  const stat=(n,l)=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`;
+  return `
+  <div class="stats">${stat(all.length,'הזמנות')}${stat(all.length-done.length,'ממתינות לאישור')}${stat(done.length,'הושלמו')}${stat(ils(all.reduce((s,o)=>s+(o.total||0),0)),'סה״כ מכירות')}</div>
+  <div class="toolbar" style="margin-top:20px">
+    <div class="seg" role="group" aria-label="סינון סטטוס">${[['all','הכל'],['pending','ממתינות'],['complete','הושלמו']].map(([k,v])=>`<button type="button" data-ofilter="${k}" aria-pressed="${adm.ofilter===k}">${v}</button>`).join('')}</div>
+    <button class="btn btn-ghost btn-sm" type="button" data-adm="reload">רענון</button>
+  </div>
+  ${list.length?`<div class="olist">${list.map(orderRow).join('')}</div>`:`<div class="empty">${all.length?'אין הזמנות בסינון הזה.':'עדיין אין הזמנות. הזמנה חדשה תופיע כאן אחרי תשלום בקופה.'}</div>`}`;
+}
+function orderRow(o){
+  const c=o.customer||{}, open=adm.open[o.id], n=(o.items||[]).reduce((s,i)=>s+i.qty,0);
+  return `<div class="orow ${open?'open':''}">
+    <div class="orow-h">
+      <button type="button" class="orow-t" data-oopen="${esc(o.id)}" aria-expanded="${!!open}">
+        <b class="mono ltr">${esc(o.number)}</b><span class="muted">${fmtDate(o.createdMs)}</span>
+        <span>${esc(c.name)}</span><span class="muted">${n} פריטים</span><span class="mono">${ils(o.total||0)}</span>
+      </button>
+      <span class="pill ${o.status}">${STATUS[o.status]||esc(o.status)}</span>
+      ${o.status==='pending'?`<button class="btn btn-red btn-sm" type="button" data-approve="${esc(o.id)}">אישור הזמנה</button>`:`<span class="muted small">${o.completedMs?`אושרה ${fmtDate(o.completedMs)}`:''}</span>`}
+    </div>
+    ${open?`<div class="orow-d">
+      <div><h4>פריטים</h4><ul class="co-lines">${(o.items||[]).map(i=>`<li><div><b>${esc(i.name)}</b><small>${esc(i.brand)} · <span class="mono ltr">${esc(i.sku)}</span></small>${i.carLabel?`<small>${esc(i.carLabel)}</small>`:''}<small>${i.qty} × ${ils(i.price)}${i.install?` + התקנה ${ils(i.installPrice)}`:''}</small></div><span class="mono">${ils(i.line)}</span></li>`).join('')}</ul>
+        <div class="co-tot"><span>משלוח</span><span class="mono">${o.shipping?ils(o.shipping):'חינם'}</span></div><div class="co-tot big"><span>סה״כ</span><span class="price">${ils(o.total||0)}</span></div></div>
+      <div><h4>לקוח</h4><table class="spec"><tbody>
+        <tr><th>שם</th><td>${esc(c.name)}</td></tr><tr><th>טלפון</th><td class="mono ltr">${esc(c.phone)}</td></tr>${c.email?`<tr><th>אימייל</th><td class="ltr">${esc(c.email)}</td></tr>`:''}
+        <tr><th>אספקה</th><td>${o.delivery==='ship'?`משלוח: ${esc(c.address)}, ${esc(c.city)}`:'איסוף מהסדנה'}</td></tr>${c.notes?`<tr><th>הערות</th><td>${esc(c.notes)}</td></tr>`:''}
+        <tr><th>תשלום</th><td>${esc(o.payment?.brand||'')} <span class="mono ltr">•••• ${esc(o.payment?.last4||'')}</span> <span class="muted">(בדיקה)</span></td></tr>
+        <tr><th>אסמכתה</th><td class="mono ltr">${esc(o.payment?.txn||'')}</td></tr></tbody></table>
+        <button class="btn btn-ghost btn-sm" type="button" data-odel="${esc(o.id)}" style="margin-top:14px">מחיקת הזמנה</button></div>
+    </div>`:''}
+  </div>`;
+}
+
+function adminProducts(){
+  const q=adm.q.trim().toLowerCase();
+  const list=P.filter(p=>(adm.pcat==='all'||p.cat===adm.pcat)&&(!q||[p.name,p.brand,p.sku,p.id].join(' ').toLowerCase().includes(q)));
+  return `
+  <div class="toolbar">
+    <div class="atools"><input class="inp" id="admQ" type="search" placeholder="חיפוש לפי שם, מותג או מק״ט" value="${esc(adm.q)}" aria-label="חיפוש מוצר">
+      <select class="sel" id="admCat" aria-label="קטגוריה"><option value="all">כל הקטגוריות</option>${Object.entries(CATS).map(([k,c])=>`<option value="${k}" ${adm.pcat===k?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="atools"><button class="btn btn-ghost btn-sm" type="button" data-adm="reset">שחזור הקטלוג המקורי</button><button class="btn btn-red btn-sm" type="button" data-pedit="">+ מוצר חדש</button></div>
+  </div>
+  ${list.length?`<div class="ptable" role="table">${list.map(p=>`<div class="prow" role="row">
+    <div class="pthumb">${ART[p.art]?art(p.art):''}</div>
+    <div class="pmain"><b>${bd(p.name)}</b><small><span class="ltr">${esc(p.brand)}</span> · ${CATS[p.cat]?esc(CATS[p.cat].name):'<span class="err">ללא קטגוריה</span>'} · <span class="mono ltr">${esc(p.sku||p.id)}</span></small></div>
+    <div class="pprice"><span class="mono">${ils(p.price)}</span>${p.was?`<small class="was">${ils(p.was)}</small>`:''}<small class="${p.stock?'':'muted'}">${p.stock?'במלאי':'בהזמנה'}</small></div>
+    <div class="pact"><a class="btn btn-ghost btn-sm" href="${pUrl(p.id)}" target="_blank" rel="noopener">צפייה</a><button class="btn btn-ghost btn-sm" type="button" data-pedit="${esc(p.id)}">עריכה</button><button class="btn btn-ghost btn-sm danger" type="button" data-pdel="${esc(p.id)}">מחיקה</button></div>
+  </div>`).join('')}</div>`:`<div class="empty">אין מוצרים שתואמים לחיפוש.</div>`}`;
+}
+function productForm(){
+  const isNew=adm.edit==='new', p=isNew?{cat:Object.keys(CATS)[0], art:'ecu', stock:true, fit:[], desc:[], features:[], specs:[], installPrice:0}:byId(adm.edit);
+  const v=k=>p[k]===undefined||p[k]===null?'':esc(p[k]);
+  const inp=(id,label,val,extra='')=>`<div class="field"><label for="pf_${id}">${label}</label><input class="inp" id="pf_${id}" value="${val}" ${extra}></div>`;
+  return `<form class="admin-card pform" id="pForm" novalidate>
+    <div class="toolbar" style="margin-bottom:8px"><h2 class="display h3" style="margin:0">${isNew?'מוצר חדש':'עריכת מוצר'}</h2><button class="btn btn-ghost btn-sm" type="button" data-adm="cancel">ביטול</button></div>
+    <fieldset><legend>בסיס</legend><div class="fgrid">
+      ${inp('name','שם המוצר *',v('name'),'required')}${inp('brand','מותג *',v('brand'),'class="inp ltr" required')}
+      <div class="field"><label for="pf_cat">קטגוריה *</label><select class="sel" id="pf_cat">${Object.entries(CATS).map(([k,c])=>`<option value="${k}" ${p.cat===k?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+      ${inp('model','תת-כותרת (דגם / ערכה)',v('model'))}
+      ${inp('sku','מק״ט',v('sku'),'class="inp ltr mono"')}
+      ${isNew?inp('id','מזהה לכתובת (באנגלית, אופציונלי)','','class="inp ltr mono" placeholder="נוצר אוטומטית"'):`<div class="field"><label>מזהה</label><div class="inp ltr mono ro">${esc(p.id)}</div></div>`}
+      <div class="field"><label for="pf_badge">תגית</label><select class="sel" id="pf_badge">${BADGES.map(b=>`<option value="${b}" ${(p.badge||'')===b?'selected':''}>${b||'ללא'}</option>`).join('')}</select></div>
+      <div class="field"><label for="pf_art">איור</label><select class="sel" id="pf_art">${Object.keys(ART).map(k=>`<option value="${k}" ${p.art===k?'selected':''}>${k}</option>`).join('')}</select></div>
+    </div></fieldset>
+    <fieldset><legend>מחיר ומלאי</legend><div class="fgrid g4">
+      ${inp('price','מחיר ₪ *',v('price'),'class="inp ltr mono" inputmode="numeric" required')}${inp('was','מחיר לפני מבצע ₪',v('was'),'class="inp ltr mono" inputmode="numeric"')}
+      ${inp('installPrice','מחיר התקנה ₪',v('installPrice'),'class="inp ltr mono" inputmode="numeric"')}${inp('install','זמן התקנה',v('install'),'placeholder="כ-2 שעות"')}
+      ${inp('warranty','אחריות',v('warranty'),'placeholder="שנתיים"')}${inp('hp','תוספת כ״ס',v('hp'),'class="inp ltr mono" inputmode="numeric"')}${inp('nm','תוספת Nm',v('nm'),'class="inp ltr mono" inputmode="numeric"')}
+      <div class="field"><label for="pf_dyno">גרף דיינו</label><select class="sel" id="pf_dyno"><option value="">ללא</option>${Object.keys(DYNO).filter(k=>k!=='stock').map(k=>`<option value="${k}" ${p.dyno===k?'selected':''}>${k}</option>`).join('')}</select></div>
+    </div>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="pf_stock" ${p.stock?'checked':''}><span>במלאי בסדנה (אחרת: הזמנה מיוחדת)</span></label></fieldset>
+    <fieldset><legend>התאמה לרכבים *</legend><div class="fitgrid">${Object.keys(CARS).map(k=>`<label class="check"><input type="checkbox" name="pf_fit" value="${k}" ${(p.fit||[]).includes(k)?'checked':''}><span>${carName(k)}</span></label>`).join('')}</div></fieldset>
+    <fieldset><legend>תוכן</legend>
+      <div class="field"><label for="pf_short">תיאור קצר</label><input class="inp" id="pf_short" value="${v('short')}"></div>
+      <div class="field"><label for="pf_desc">תיאור מלא (שורה ריקה בין פסקאות)</label><textarea class="inp" id="pf_desc" rows="6">${esc((p.desc||[]).join('\n\n'))}</textarea></div>
+      <div class="fgrid">
+        <div class="field"><label for="pf_features">מה מקבלים (שורה לכל פריט)</label><textarea class="inp" id="pf_features" rows="6">${esc((p.features||[]).join('\n'))}</textarea></div>
+        <div class="field"><label for="pf_specs">מפרט טכני (שורה לכל ערך: שם: ערך)</label><textarea class="inp" id="pf_specs" rows="6">${esc((p.specs||[]).map(([a,b])=>`${a}: ${b}`).join('\n'))}</textarea></div>
+      </div></fieldset>
+    <div class="err" id="pfErr" role="alert"></div>
+    <div class="atools"><button class="btn btn-red" type="submit">${isNew?'הוספת המוצר':'שמירת שינויים'}</button><button class="btn btn-ghost" type="button" data-adm="cancel">ביטול</button></div>
+  </form>`;
+}
+function readProductForm(){
+  const g=id=>$('#pf_'+id).value.trim(), num=id=>{ const d=digits(g(id)); return d?parseInt(d,10):0; };
+  const isNew=adm.edit==='new', base=isNew?{}:{...byId(adm.edit)};
+  const p={...base, name:g('name'), brand:g('brand'), cat:g('cat'), model:g('model'), sku:g('sku'), art:g('art'),
+    price:num('price'), installPrice:num('installPrice'), install:g('install')||'בתיאום', warranty:g('warranty')||'שנה', stock:$('#pf_stock').checked,
+    fit:$$('input[name="pf_fit"]:checked').map(i=>i.value), short:g('short'),
+    desc:g('desc').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean), features:g('features').split('\n').map(s=>s.trim()).filter(Boolean),
+    specs:g('specs').split('\n').map(s=>s.trim()).filter(Boolean).map(l=>{ const i=l.indexOf(':'); return i>0?[l.slice(0,i).trim(), l.slice(i+1).trim()]:[l,'']; })};
+  const opt={badge:g('badge'), was:num('was'), hp:num('hp'), dyno:g('dyno')};
+  Object.entries(opt).forEach(([k,val])=>{ if (val) p[k]=val; else delete p[k]; });
+  if (p.hp) p.nm=num('nm'); else delete p.nm;
+  if (!p.model) p.model=''; if (!p.sku) p.sku='';
+  if (isNew){ let id=slug(g('id'))||slug(`${p.brand}-${p.sku||p.name}`)||'item'; const b=id; let n=2; while (byId(id)) id=`${b}-${n++}`; p.id=id; }
+  if (!p.name) return ['נא למלא שם מוצר.','pf_name'];
+  if (!p.brand) return ['נא למלא מותג.','pf_brand'];
+  if (!p.price) return ['נא למלא מחיר.','pf_price'];
+  if (p.was && p.was<=p.price) return ['מחיר לפני מבצע צריך להיות גבוה מהמחיר.','pf_was'];
+  if (!p.fit.length) return ['נא לסמן לפחות רכב אחד מתאים.', null];
+  return p;
+}
+
+function adminCats(){
+  const ents=Object.entries(CATS);
+  return `<div class="ctable">${ents.map(([k,c],i)=>{ const n=P.filter(p=>p.cat===k).length; const ed=adm.editCat===k;
+    return `<div class="crow">
+      <span class="cicon">${ICON[c.icon]?icon(c.icon):''}</span>
+      ${ed?`<form class="cedit" data-catform="${k}"><input class="inp" name="name" value="${esc(c.name)}" aria-label="שם הקטגוריה" required>${iconSelect(c.icon)}<button class="btn btn-red btn-sm" type="submit">שמירה</button><button class="btn btn-ghost btn-sm" type="button" data-adm="cancelcat">ביטול</button></form>`
+          :`<div class="pmain"><b>${esc(c.name)}</b><small><span class="mono ltr">${esc(k)}</span> · ${n} מוצרים</small></div>
+      <div class="pact"><button class="btn btn-ghost btn-sm" type="button" data-cmove="${k}" data-dir="-1" ${i===0?'disabled':''} aria-label="למעלה">↑</button><button class="btn btn-ghost btn-sm" type="button" data-cmove="${k}" data-dir="1" ${i===ents.length-1?'disabled':''} aria-label="למטה">↓</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-cedit="${k}">עריכה</button><button class="btn btn-ghost btn-sm danger" type="button" data-cdel="${k}">מחיקה</button></div>`}
+    </div>`; }).join('')}</div>
+  <form class="admin-card cnew" data-catform="" style="margin-top:20px">
+    <h3 class="display" style="margin:0 0 12px;font-size:20px">קטגוריה חדשה</h3>
+    <div class="cedit"><input class="inp" name="name" placeholder="שם הקטגוריה (למשל: חישוקים וצמיגים)" aria-label="שם הקטגוריה" required><input class="inp ltr mono" name="key" placeholder="מזהה באנגלית: wheels" aria-label="מזהה באנגלית">${iconSelect('chip')}<button class="btn btn-red btn-sm" type="submit">הוספה</button></div>
+    <div class="err" id="cErr2" role="alert"></div>
+  </form>`;
+}
+const iconSelect = sel => `<select class="sel" name="icon" aria-label="אייקון">${Object.keys(ICON).map(k=>`<option value="${k}" ${sel===k?'selected':''}>${k}</option>`).join('')}</select>`;
+
+async function adminSave(okMsg){
+  adm.busy=true;
+  try { await Store.saveCatalog(catalogNow()); adm.msg=okMsg||''; renderFootCats(); }
+  catch(e){ adm.msg='השמירה נכשלה: '+(e.message||e); }
+  adm.busy=false; adminDraw();
+}
+document.addEventListener('click', async e=>{
+  if (PAGE!=='admin') return;
+  const t=e.target.closest('button, a'); if (!t) return;
+  const d=t.dataset;
+  if (d.atab){ adm.tab=d.atab; adm.edit=null; adm.editCat=null; adm.msg=''; if (d.atab==='orders') await adminLoad(); adminDraw(); }
+  if (d.adm==='logout'){ await Store.logout(); adm.who=null; adminDraw(); }
+  if (d.adm==='reload'){ await adminLoad(); adminDraw(); }
+  if (d.adm==='cancel'){ adm.edit=null; adminDraw(); }
+  if (d.adm==='cancelcat'){ adm.editCat=null; adminDraw(); }
+  if (d.adm==='reset' && confirm('לשחזר את הקטלוג המקורי? כל המוצרים והקטגוריות שנוספו או נערכו יוחלפו בקטלוג המקורי.')){ applyCatalog(JSON.parse(JSON.stringify(SEED))); await adminSave('הקטלוג המקורי שוחזר.'); }
+  if (d.ofilter){ adm.ofilter=d.ofilter; adminDraw(); }
+  if (d.oopen){ adm.open[d.oopen]=!adm.open[d.oopen]; adminDraw(); }
+  if (d.approve){ t.disabled=true; try { await Store.setOrderStatus(d.approve,'complete'); const o=adm.orders.find(x=>x.id===d.approve); if (o){ o.status='complete'; o.completedMs=Date.now(); } adm.msg=''; } catch(err){ adm.msg='העדכון נכשל: '+(err.message||err); } adminDraw(); }
+  if (d.odel && confirm('למחוק את ההזמנה לצמיתות?')){ try { await Store.deleteOrder(d.odel); adm.orders=adm.orders.filter(o=>o.id!==d.odel); } catch(err){ adm.msg='המחיקה נכשלה: '+(err.message||err); } adminDraw(); }
+  if (d.pedit!==undefined){ adm.edit=d.pedit||'new'; adm.msg=''; adminDraw(); window.scrollTo(0, $('#adminRoot').offsetTop-80); }
+  if (d.pdel){ const p=byId(d.pdel); if (p && confirm(`למחוק את "${p.name}"?`)){ P.splice(P.indexOf(p),1); await adminSave('המוצר נמחק.'); } }
+  if (d.cedit){ adm.editCat=d.cedit; adminDraw(); }
+  if (d.cmove){ const ents=Object.entries(CATS), i=ents.findIndex(([k])=>k===d.cmove), j=i+ +d.dir; if (j>=0&&j<ents.length){ [ents[i],ents[j]]=[ents[j],ents[i]]; applyCatalog({products:P.slice(), cats:ents}); await adminSave(); } }
+  if (d.cdel){ const n=P.filter(p=>p.cat===d.cdel).length;
+    if (n){ adm.msg=`אי אפשר למחוק את "${CATS[d.cdel].name}": יש בה ${n} מוצרים. העבירו או מחקו אותם קודם.`; adminDraw(); }
+    else if (confirm(`למחוק את הקטגוריה "${CATS[d.cdel].name}"?`)){ delete CATS[d.cdel]; await adminSave('הקטגוריה נמחקה.'); } }
+});
+document.addEventListener('input', e=>{ if (e.target.id==='admQ'){ adm.q=e.target.value; const pos=e.target.selectionStart; adminDraw(); const q=$('#admQ'); q.focus(); q.setSelectionRange(pos,pos); } });
+document.addEventListener('change', e=>{ if (e.target.id==='admCat'){ adm.pcat=e.target.value; adminDraw(); } });
+document.addEventListener('submit', async e=>{
+  const f=e.target;
+  if (f.id==='coForm'){ e.preventDefault(); submitCheckout(); }
+  if (f.id==='loginForm'){ e.preventDefault();
+    try { adm.who = await Store.login($('#lgUser').value, $('#lgPass').value); await adminLoad(); adminDraw(); }
+    catch(err){ $('#lgErr').textContent = err.message; } }
+  if (f.id==='pForm'){ e.preventDefault();
+    const r=readProductForm(); if (Array.isArray(r)){ $('#pfErr').textContent=r[0]; if (r[1]) $('#'+r[1]).focus(); return; }
+    const i=P.findIndex(p=>p.id===r.id); if (i>=0) P[i]=r; else P.push(r);
+    adm.edit=null; await adminSave(i>=0?'המוצר עודכן.':'המוצר נוסף.'); }
+  if (f.dataset.catform!==undefined){ e.preventDefault();
+    const name=f.name.value.trim(), ic=f.icon.value, k=f.dataset.catform;
+    if (!name) return;
+    if (k){ CATS[k]={...CATS[k], name, icon:ic}; adm.editCat=null; return adminSave('הקטגוריה עודכנה.'); }
+    let key=slug(f.key.value)||slug(name)||'cat'; const b=key; let n=2; while (CATS[key]) key=`${b}-${n++}`;
+    CATS[key]={name, icon:ic}; await adminSave('הקטגוריה נוספה.'); }
+});
+
 /* ---------- page render (multi-page site) ---------- */
 const app = $('#app');
 const PAGE = document.body.dataset.page || 'home';
@@ -656,8 +998,10 @@ function render(){
   let view, navKey='';
   if (PAGE==='home'){ view=Home(); }
   else if (PAGE==='products'){ state.cat='all'; view=Products(); navKey='products'; }
-  else if (PAGE==='category' && CATS[document.body.dataset.cat]){ state.cat=document.body.dataset.cat; view=Products(); navKey='products'; }
-  else if (PAGE==='product' && byId(document.body.dataset.id)){ view=ProductPage(byId(document.body.dataset.id)); navKey='products'; }
+  else if (PAGE==='category'){ const k=document.body.dataset.cat||qs('cat'); if (CATS[k]){ state.cat=k; view=Products(); } else view=NotFound('הקטגוריה'); navKey='products'; }
+  else if (PAGE==='product'){ const p=byId(document.body.dataset.id||qs('id')); view = p ? ProductPage(p) : NotFound('המוצר'); navKey='products'; if (p && !document.body.dataset.id) document.title=`${p.name} | ${p.brand} | פיטסטופ`; }
+  else if (PAGE==='checkout'){ view=Checkout(); }
+  else if (PAGE==='admin'){ view=Admin(); }
   else if (PAGE==='about'){ view=About(); navKey='about'; }
   else if (PAGE==='dyno'){ view=Dyno(); navKey='dyno'; }
   else if (PAGE==='contact'){ view=Contact(); navKey='contact'; }
@@ -665,6 +1009,9 @@ function render(){
   app.innerHTML = view;
   $$('[data-nav]').forEach(a=>a.classList.toggle('active', a.dataset.nav===navKey));
   if (PAGE==='home'){ startSmoke(); startHeroVideo(); if (location.hash==='#finder') setTimeout(()=>{ const f=$('#finder'); f.scrollIntoView({block:'center'}); $('#fMake').focus({preventScroll:true}); },80); }
+}
+function NotFound(what){
+  return `<div class="wrap" style="padding-block:80px"><div class="empty"><b class="ondemand-h">${what} לא נמצא</b>ייתכן שהוסר מהקטלוג. <a class="link-arrow" href="products.html" style="display:inline-block;margin-top:12px">לכל המוצרים</a></div></div>`;
 }
 function rerenderProducts(){ const y=window.scrollY; app.innerHTML=Products(); window.scrollTo(0,y); }
 function updateCarPill(){ $('#carPillText').textContent = state.veh ? vehTag(state.veh) : 'חיפוש לפי רכב'; }
@@ -682,7 +1029,7 @@ function renderCart(){
       <div class="row"><span class="mono">${i.qty} × ${ils(p.price)}</span><button class="rm" type="button" data-rm="${idx}">הסרה</button></div></div></div>`; }).join('');
   foot.innerHTML = `<div class="tot"><span>סה״כ כולל מע״מ</span><span class="price">${ils(total)}</span></div>
     <span class="muted" style="font-size:13px">${total>=500?'ההזמנה זכאית למשלוח חינם.':'משלוח חינם מעל ₪500'}</span>
-    <button class="btn btn-red" type="button" id="checkout" style="justify-content:center">מעבר לתשלום</button><div id="coMsg"></div>`;
+    <a class="btn btn-red" href="checkout.html" style="justify-content:center">מעבר לתשלום</a>`;
 }
 function openCart(){ $('#drawer').classList.add('open'); $('#scrim').classList.add('open'); $('#drawer').setAttribute('aria-hidden','false'); setTimeout(()=>$('#closeCart').focus(),50); }
 function closeCart(){ $('#drawer').classList.remove('open'); $('#scrim').classList.remove('open'); $('#drawer').setAttribute('aria-hidden','true'); }
@@ -691,7 +1038,7 @@ function closeCart(){ $('#drawer').classList.remove('open'); $('#scrim').classLi
 document.addEventListener('click', e=>{
   const t = e.target.closest('button, a'); if (!t) return;
   if (t.dataset.hometab){ state.homeTab=t.dataset.hometab; $$('[data-hometab]').forEach(b=>b.setAttribute('aria-selected', b===t)); $('#homeGrid').innerHTML=homeGrid(); }
-  if (t.dataset.cat){ location.href = t.dataset.cat==='all' ? 'products.html' : 'category-'+t.dataset.cat+'.html'; }
+  if (t.dataset.cat){ location.href = t.dataset.cat==='all' ? 'products.html' : cUrl(t.dataset.cat); }
   if (t.dataset.sort){ state.sort=t.dataset.sort; rerenderProducts(); }
   if (t.dataset.brand){ state.brand=t.dataset.brand; rerenderProducts(); }
   if ('clearcar' in t.dataset){ setVeh(null); if (PAGE==='products'||PAGE==='category') rerenderProducts(); else { const f=$('#finder'); if (f) f.outerHTML=finder(); } }
@@ -702,7 +1049,6 @@ document.addEventListener('click', e=>{
   if (t.dataset.q){ const i=$('#qtyIn'); i.value=Math.max(1,Math.min(9,(parseInt(i.value)||1)+parseInt(t.dataset.q))); }
   if (t.dataset.rm!==undefined){ cart.splice(+t.dataset.rm,1); save(); renderCart(); }
   if ('close' in t.dataset) closeCart();
-  if (t.id==='checkout'){ $('#coMsg').innerHTML='<div class="note">זהו אתר הדגמה, ולכן התשלום אינו פעיל וההזמנה לא נשלחה. להזמנה אמיתית התקשרו לסדנה: <span class="mono ltr">03-6884836</span></div>'; }
 });
 $('#cartBtn').addEventListener('click', ()=>{ renderCart(); openCart(); });
 $('#closeCart').addEventListener('click', closeCart);
@@ -759,5 +1105,14 @@ $('#themeBtn').addEventListener('click', ()=>{
 });
 syncThemeBtn();
 
-$('#footCats').innerHTML = Object.entries(CATS).map(([k,c])=>`<li><a href="category-${k}.html">${c.name}</a></li>`).join('');
-updateCarPill(); renderCart(); render();
+const renderFootCats = () => { $('#footCats').innerHTML = Object.entries(CATS).map(([k,c])=>`<li><a href="${cUrl(k)}">${c.name}</a></li>`).join(''); };
+renderFootCats(); updateCarPill(); renderCart(); render();
+if (PAGE==='admin') adminBoot();
+
+// Pull the live catalogue (Firestore, or this browser in demo mode) and redraw if it changed.
+Store.loadCatalog().then(c => {
+  const next = c || SEED;
+  if (JSON.stringify(next) === JSON.stringify(catalogNow())) return;
+  applyCatalog(next); cart = cart.filter(i=>byId(i.id)); save();
+  renderFootCats(); renderCart(); if (PAGE==='admin') adminDraw(); else render();
+}).catch(()=>{});

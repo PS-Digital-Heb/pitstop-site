@@ -19,6 +19,7 @@ export function build() {
   const template = fs.readFileSync(path.join(SRC, 'template.html'), 'utf8');
   const dataJs = fs.readFileSync(path.join(SRC, 'assets/data.js'), 'utf8');
   const appJs = fs.readFileSync(path.join(SRC, 'assets/app.js'), 'utf8');
+  const storeJs = fs.readFileSync(path.join(SRC, 'assets/store.js'), 'utf8');
 
   const quiet = new VirtualConsole(); // jsdom has no canvas; ignore those notices
   const render = (attrs) => {
@@ -28,7 +29,7 @@ export function build() {
     // jsdom lacks these browser APIs; the pre-render doesn't need them
     Object.assign(dom.window, { cancelAnimationFrame() {}, requestAnimationFrame() {}, matchMedia: () => ({ matches: true }) });
     // one eval so app.js sees data.js's top-level consts (as in the browser)
-    dom.window.eval(dataJs + '\n' + appJs + '\nwindow.__catalog = { P, CATS };');
+    dom.window.eval(storeJs + '\n' + dataJs + '\n' + appJs + '\nwindow.__catalog = { P, CATS };');
     const out = { content: dom.window.document.getElementById('app').innerHTML, win: dom.window };
     return out;
   };
@@ -44,6 +45,11 @@ export function build() {
     ['about.html', 'אודות | פיטסטופ', 'פיטסטופ: סדנה, יבואן ושותף לדרך בספורט מוטורי מאז 2002.', 'data-page="about"'],
     ['dyno.html', 'דיינו וכיוון מנוע | פיטסטופ', 'בדיקת כוח, כיוון מנוע מותאם אישית ורישום נתונים על דיינו DynoJet בחולון.', 'data-page="dyno"'],
     ['contact.html', 'צור קשר | פיטסטופ', 'החורטים 6, חולון. טלפון 03-6884836.', 'data-page="contact"'],
+    ['checkout.html', 'תשלום | פיטסטופ', 'פרטי הזמנה ותשלום.', 'data-page="checkout"'],
+    ['admin.html', 'לוח ניהול | פיטסטופ', 'ניהול מוצרים, קטגוריות והזמנות.', 'data-page="admin"'],
+    // generic pages for products/categories added in the admin dashboard (?id= / ?cat=)
+    ['product.html', 'מוצר | פיטסטופ', 'חלקי ביצועים עם התאמה לרכב והתקנה בסדנה.', 'data-page="product"'],
+    ['category.html', 'קטגוריה | פיטסטופ', 'חלקי ביצועים עם התאמה לרכב והתקנה בסדנה.', 'data-page="category"'],
     ...CATS.map(c => [`category-${c.k}.html`, `${c.name} | פיטסטופ`, `${c.name} מהמותגים המובילים, עם התאמה לרכב והתקנה בסדנה.`, `data-page="category" data-cat="${c.k}"`]),
     ...P.map(p => [`product-${p.id}.html`, `${p.name} | ${p.brand} | פיטסטופ`, p.short, `data-page="product" data-id="${p.id}"`]),
   ];
