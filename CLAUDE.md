@@ -6,6 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A pitch/demo website that PitStop Digital is building for a client: Pit-Stop, a motorsport tuning shop in Holon. It is meant to win the client and may later become their real site. It is a static, pre-rendered multi-page site. **The site is Hebrew and right-to-left** (`<html lang="he" dir="rtl">`). All user-facing copy is Hebrew; layout and CSS must work RTL (prefer logical properties such as `padding-inline`, `inset-inline-start`).
 
+## Goals and how to work with the owner
+
+- **Where this is heading:** rebuild pitstop.co.il with a better, modern design; add a real purchase option (see Cart below); and automate as much of the work as possible with Claude.
+- **Language:** talk to the owner (Avi) in Hebrew, and write git commit messages in Hebrew. Code, identifiers and this file stay in English.
+- **Demo labels** (footer note, noindex) stay until the real Pit-Stop owner signs off.
+
 ## Owner's working rules
 
 - **Hebrew copy:** Claude may write and rewrite site copy freely, with no approval step. Write natural Israeli Hebrew in the existing voice: direct and expert, a shop talking to car people. Keep brand and model names in Latin script (APR, KW, Golf R).
