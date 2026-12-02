@@ -220,43 +220,32 @@ function modelOptions(make){
   return '<option value="">בחרו דגם</option>' + Object.entries(CARS).filter(([k,c])=>c.make===make).map(([k,c])=>`<option value="${k}" ${state.car===k?'selected':''}>${c.model} (${c.years})</option>`).join('');
 }
 
-function heroArt(){
-  let tips='';
-  for (const cx of [190,410]){
-    tips += `<g><ellipse cx="${cx}" cy="230" rx="100" ry="116" fill="url(#gChrome)" stroke="currentColor" stroke-width="2"/>
-    <ellipse cx="${cx}" cy="230" rx="88" ry="103" fill="#060607" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/>
-    <ellipse class="glow" cx="${cx}" cy="232" rx="76" ry="90" fill="url(#gGlow)"/>
-    <ellipse cx="${cx}" cy="232" rx="40" ry="48" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="10"/>
-    <path d="M${cx-60} 160 Q${cx} 126 ${cx+60} 160" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/></g>`;
-  }
-  return `<svg viewBox="0 0 600 440" aria-hidden="true">
-    <ellipse class="glow" cx="300" cy="240" rx="300" ry="190" fill="url(#gHalo)"/>
-    <path d="M10 380 L590 380 L560 430 L40 430 Z" fill="#0d0d10" stroke="currentColor" stroke-opacity=".3"/>
-    <path d="M70 380 L110 430 M170 380 L190 430 M300 380 V430 M430 380 L410 430 M530 380 L490 430" stroke="currentColor" stroke-opacity=".18"/>
-    ${tips}
-    <text x="300" y="414" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" letter-spacing="4" fill="currentColor" fill-opacity=".5">REMUS · STREET RACE · 4×98</text>
-  </svg>`;
-}
-
 function Home(){
   const tabs = {best:'רבי מכר', engine:'מנוע ותוכנה', chassis:'שלדה ובלמים'};
   return `
-  <section class="hero">
+  <section class="hero hero-video" aria-label="פתיח">
+    <video class="hv-media" src="assets/hero-loop.mp4" poster="assets/hero-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
     <canvas id="smoke" aria-hidden="true"></canvas>
-    <div class="wrap hero-grid">
-      <div>
-        <span class="eyebrow">יבואן ונציג רשמי · מאז 2002</span>
-        <h1 class="display h1" style="margin-top:18px">ביצועים<br><span class="stroke">שנולדו</span> <span class="red">במסלול.</span></h1>
-        <p class="lead">חלקי ביצועים מהמותגים המובילים בעולם, התקנה מקצועית וכיוון מנוע על דיינו. הכל תחת קורת גג אחת בחולון.</p>
-        <div class="hero-ctas"><a class="btn btn-red" href="products.html">לקטלוג המוצרים <span class="arrow">←</span></a><a class="btn btn-ghost" href="dyno.html">קביעת תור לדיינו</a></div>
-        <div class="hero-meta">
-          <div><b>2002</b><span>שנת הקמה</span></div>
-          <div><b>7</b><span>מותגים בייצוג רשמי</span></div>
-          <div><b>DynoJet</b><span>דיינו בסדנה</span></div>
-        </div>
-      </div>
-      <div class="hero-art">${heroArt()}</div>
+    <div class="hv-shade" aria-hidden="true"></div>
+    <div class="wrap hv-content">
+      <span class="eyebrow hv-in" style="--d:.1s">יבואן ונציג רשמי · מאז 2002</span>
+      <h1 class="display h1 hv-in" style="margin-top:18px;--d:.25s">ביצועים<br><span class="stroke">שנולדו</span> <span class="red">במסלול.</span></h1>
+      <p class="lead hv-in" style="--d:.4s">חלקי ביצועים מהמותגים המובילים בעולם, התקנה מקצועית וכיוון מנוע על דיינו. הכל תחת קורת גג אחת בחולון.</p>
+      <div class="hero-ctas hv-in" style="--d:.55s"><a class="btn btn-red" href="products.html">לקטלוג המוצרים <span class="arrow">←</span></a><a class="btn btn-ghost" href="dyno.html">קביעת תור לדיינו</a></div>
+      <a class="hv-promo hv-in" style="--d:.7s" href="product-st-xta.html"><i class="dot" aria-hidden="true"></i><span>סוף עונה: 15% הנחה על מתלי <bdi>ST XTA</bdi></span></a>
     </div>
+    <div class="hv-bar"><div class="wrap hv-bar-in">
+      <div class="hero-meta">
+        <div><b>2002</b><span>שנת הקמה</span></div>
+        <div><b>7</b><span>מותגים בייצוג רשמי</span></div>
+        <div><b>DynoJet</b><span>דיינו בסדנה</span></div>
+      </div>
+      <a class="hv-scroll" href="#finder">גללו למטה<span class="hv-cue" aria-hidden="true"><i></i></span></a>
+      <button class="hv-toggle" type="button" data-hero-toggle aria-label="השהיית הווידאו" aria-pressed="false">
+        <svg class="i-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>
+        <svg class="i-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+      </button>
+    </div></div>
   </section>
   <div class="wrap">${finder()}</div>
 
@@ -572,6 +561,22 @@ function startSmoke(){
   draw();
 }
 
+/* ---------- hero video ---------- */
+function startHeroVideo(){
+  const hero = $('.hero-video'); if (!hero) return;
+  if (/jsdom/i.test(navigator.userAgent)) return; // build-time pre-render: no media playback
+  const v = $('.hv-media', hero), btn = $('[data-hero-toggle]', hero); if (!v) return;
+  const setPaused = p => { hero.classList.toggle('is-paused', p); if (btn){ btn.setAttribute('aria-pressed', String(p)); btn.setAttribute('aria-label', p ? 'הפעלת הווידאו' : 'השהיית הווידאו'); } };
+  const play = () => { try { const pr = v.play(); if (pr && pr.catch) pr.catch(()=>setPaused(true)); } catch(e){} };
+  const halt = () => { try { v.pause(); } catch(e){} };
+  v.muted = true; v.defaultMuted = true; v.playsInline = true; // iOS autoplay needs muted set as a property
+  let userPaused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (userPaused){ halt(); setPaused(true); } else play();
+  if (btn) btn.addEventListener('click', ()=>{ userPaused = !userPaused; setPaused(userPaused); userPaused ? halt() : play(); });
+  // save battery: stop the loop while the hero is scrolled out of view
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e])=>{ if (!userPaused) e.isIntersecting ? play() : halt(); }, {threshold:.1}).observe(hero);
+}
+
 /* ---------- page render (multi-page site) ---------- */
 const app = $('#app');
 const PAGE = document.body.dataset.page || 'home';
@@ -587,7 +592,7 @@ function render(){
   else { view=Home(); }
   app.innerHTML = view;
   $$('[data-nav]').forEach(a=>a.classList.toggle('active', a.dataset.nav===navKey));
-  if (PAGE==='home'){ startSmoke(); if (location.hash==='#finder') setTimeout(()=>{ const f=$('#finder'); f.scrollIntoView({block:'center'}); $('#fMake').focus({preventScroll:true}); },80); }
+  if (PAGE==='home'){ startSmoke(); startHeroVideo(); if (location.hash==='#finder') setTimeout(()=>{ const f=$('#finder'); f.scrollIntoView({block:'center'}); $('#fMake').focus({preventScroll:true}); },80); }
 }
 function rerenderProducts(){ const y=window.scrollY; app.innerHTML=Products(); window.scrollTo(0,y); }
 function updateCarPill(){ $('#carPillText').textContent = state.car!=='all' ? `${CARS[state.car].model}` : 'חיפוש לפי רכב'; }
