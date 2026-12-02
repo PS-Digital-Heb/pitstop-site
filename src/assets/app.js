@@ -224,6 +224,9 @@ function Home(){
   const tabs = {best:'רבי מכר', engine:'מנוע ותוכנה', chassis:'שלדה ובלמים'};
   return `
   <section class="hero hero-video" aria-label="פתיח">
+    <!-- PLACEHOLDER VIDEO: hero-loop.mp4 + hero-poster.jpg are a temporary light-streak loop, not real footage.
+         Replace both with real car footage from the shop (MP4 H.264, 1920x1080, 8-15 s loop, under ~6 MB, no audio)
+         and keep the same file names, or update src/poster here. -->
     <video class="hv-media" src="assets/hero-loop.mp4" poster="assets/hero-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
     <canvas id="smoke" aria-hidden="true"></canvas>
     <div class="hv-shade" aria-hidden="true"></div>
