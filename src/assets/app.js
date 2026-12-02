@@ -789,6 +789,8 @@ async function adminBoot(){
   if (Store.demoLogin) setTimeout(()=>{ const f=$('#loginForm'); if (f && !adm.who) f.requestSubmit(); }, 500);   // demo: log in automatically
 }
 async function adminLoad(){
+  // First admin visit on a fresh backend: copy the data.js catalogue in, so every existing product and category is kept.
+  if (Store.mode==='firebase'){ try { if (!(await Store.loadCatalog())) await Store.saveCatalog(catalogNow()); } catch(e){ adm.msg='לא הצלחנו לסנכרן את הקטלוג: '+(e.message||e); return; } }
   try { adm.orders = await Store.listOrders(); adm.msg=''; }
   catch(e){ adm.msg = 'לא הצלחנו לטעון הזמנות: ' + (e.message||e); }
 }

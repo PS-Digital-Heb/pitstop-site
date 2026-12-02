@@ -26,20 +26,28 @@ const Store = (() => {
     return `PS-${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${Math.floor(1000+Math.random()*9000)}`; };
 
   /* ----- firebase plumbing (SDK loaded on demand from gstatic) ----- */
-  let fb = null, fbLoading = null;
+  // Public pages load app + Firestore only; the admin page also loads Auth.
+  let fb = null, fbLoading = null, authLoading = null;
   const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load ' + src)); document.head.appendChild(s); });
   function firebase(){
     if (fb) return Promise.resolve(fb);
-    if (!fbLoading) fbLoading = ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js']
-      .reduce((p, f) => p.then(() => loadScript(SDK + f)), Promise.resolve())
-      .then(() => { const app = window.firebase.initializeApp(CFG); fb = {app, db: app.firestore(), auth: app.auth(), FV: window.firebase.firestore.FieldValue}; return fb; })
+    if (!fbLoading) fbLoading = loadScript(SDK + 'firebase-app-compat.js').then(() => loadScript(SDK + 'firebase-firestore-compat.js'))
+      .then(() => { const app = window.firebase.initializeApp(CFG); fb = {app, db: app.firestore(), FV: window.firebase.firestore.FieldValue}; return fb; })
       .catch(e => { fbLoading = null; throw e; });
     return fbLoading;
   }
-  const authReady = () => firebase().then(f => new Promise(ok => { const off = f.auth.onAuthStateChanged(u => { off(); ok(u); }); }));
+  function withAuth(){
+    if (!authLoading) authLoading = firebase().then(f => f.auth ? f : loadScript(SDK + 'firebase-auth-compat.js').then(() => { f.auth = f.app.auth(); return f; }))
+      .catch(e => { authLoading = null; throw e; });
+    return authLoading;
+  }
+  const authReady = () => withAuth().then(f => new Promise(ok => { const off = f.auth.onAuthStateChanged(u => { off(); ok(u); }); }));
   const adminEmail = user => { const u = String(user||'').trim(); if (u.includes('@')) return u; return (CFG && CFG.adminUsers && CFG.adminUsers[u.toLowerCase()]) || ''; };
 
   /* ----- catalogue ----- */
+  // Firestore has no arrays inside arrays, so specs [[k,v],...] are stored as [{k,v},...].
+  const toDoc = p => ({...p, specs: (p.specs||[]).map(([k, v]) => ({k, v}))});
+  const fromDoc = p => ({...p, specs: (p.specs||[]).map(x => Array.isArray(x) ? x : [x.k, x.v])});
   // {products:[...], cats:[[key,{name,icon}],...]} or null when nothing was ever saved (use data.js)
   async function loadCatalog(){
     let cat = null;
@@ -49,7 +57,7 @@ const Store = (() => {
       const [ps, cs] = await Promise.all([f.db.collection('products').get(), f.db.collection('categories').get()]);
       if (!ps.empty || !cs.empty){
         const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
-        cat = { products: ps.docs.map(d => ({...d.data(), id:d.id})).sort(byOrder).map(({order, ...p}) => p),
+        cat = { products: ps.docs.map(d => ({...fromDoc(d.data()), id:d.id})).sort(byOrder).map(({order, ...p}) => p),
                 cats: cs.docs.map(d => ({k:d.id, ...d.data()})).sort(byOrder).map(c => [c.k, {name:c.name, icon:c.icon}]) };
       }
     }
@@ -67,7 +75,7 @@ const Store = (() => {
     const batch = f.db.batch(), pIds = new Set(cat.products.map(p => p.id)), cKeys = new Set(cat.cats.map(c => c[0]));
     ps.docs.forEach(d => { if (!pIds.has(d.id)) batch.delete(d.ref); });
     cs.docs.forEach(d => { if (!cKeys.has(d.id)) batch.delete(d.ref); });
-    cat.products.forEach((p, i) => batch.set(f.db.collection('products').doc(p.id), {...p, order:i}));
+    cat.products.forEach((p, i) => batch.set(f.db.collection('products').doc(p.id), {...toDoc(p), order:i}));
     cat.cats.forEach(([k, c], i) => batch.set(f.db.collection('categories').doc(k), {name:c.name, icon:c.icon, order:i}));
     await batch.commit();
     ls.set(K.cache, cat);
@@ -108,11 +116,11 @@ const Store = (() => {
       const a = {user: LOCAL_ADMIN.user}; ls.set(K.admin, a); return a;
     }
     const email = adminEmail(user); if (!email) throw new Error('שם משתמש או סיסמה שגויים');
-    const f = await firebase();
+    const f = await withAuth();
     try { await f.auth.setPersistence('local'); const c = await f.auth.signInWithEmailAndPassword(email, pass); return {user: c.user.email}; }
     catch(e){ throw new Error(/network/i.test(e.code||'') ? 'אין חיבור לשרת. נסו שוב.' : 'שם משתמש או סיסמה שגויים'); }
   }
-  async function logout(){ if (mode === 'local') ls.del(K.admin); else { const f = await firebase(); await f.auth.signOut(); } }
+  async function logout(){ if (mode === 'local') ls.del(K.admin); else { const f = await withAuth(); await f.auth.signOut(); } }
 
   return {mode, demoLogin: mode === 'local' ? LOCAL_ADMIN : null, loadCatalog, cachedCatalog, saveCatalog, placeOrder, listOrders, setOrderStatus, deleteOrder, currentAdmin, login, logout};
 })();
