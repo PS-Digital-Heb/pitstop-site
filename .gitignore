@@ -1,3 +1,10 @@
 node_modules/
 dist/
 .DS_Store
+
+# Local working files, not part of the site
+AI Agents/
+Designs/
+hero-video/
+*.zip
+*.textClipping
