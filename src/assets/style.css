@@ -633,3 +633,10 @@ fieldset legend{font-weight:800;font-size:15px;padding-inline:6px}
   .crow .pact{grid-column:1/-1;justify-content:flex-start}
   .atools .inp{width:100%}
 }
+/* real product photos (KW store imports) */
+.tile.photo{background:#fff}
+.tile.photo::after{display:none}
+.tile.photo img{position:absolute;inset:6%;width:88%;height:88%;object-fit:contain;z-index:1}
+.from{font-size:13px;color:var(--ink-2);margin-inline-end:4px}
+.spec.vars{margin-top:20px}
+.spec.vars thead th{font-weight:700}

@@ -60,3 +60,6 @@ On a free GitHub plan, the repository has to be public for Pages to work. To use
 
 ## Vehicle search (KW list)
 `src/assets/vehicles.json` holds the full KW vehicle-selector list (189 makes, 3,467 models, 32,595 engines; pulled 2026-12-02 from store.kwautomotive.de). The site fetches it only when someone opens the "What are you driving?" search. Engines with a third field carry a `CARS` key from `data.js`, which links them to products; every other engine shows the "import on demand" message. To refresh, re-run the pull and keep the mapping rules (model + kW) for the 10 product-fit keys.
+
+## Suspension accessories (KW store import)
+39 products (147 part numbers) from KW store category 166 live in the `<kw-suspension-accessories>` block at the end of `src/assets/data.js`, with photos in `src/assets/kw/`. They sit in the "מתלים" category, carry `universal: true` (chosen by coilover type, not by car) and `variants` (part number, label, price). Prices are KW UK price excl. VAT x 4.4 GBP->ILS x 1.18 VAT, rounded up to 5 shekels; change `RATE` in `scripts/kw/accessories.py` and re-run it from the repo root to refresh.

@@ -5,6 +5,8 @@ const ils = n => '₪' + n.toLocaleString('en-US');
 const byId = id => P.find(p => p.id === id);
 // Pages built from data.js exist as static files (product-<id>.html, category-<key>.html).
 // Products and categories added later in the admin dashboard use the generic pages with a query string.
+// KW store imports (data.js block <kw-suspension-accessories>) are added to a saved catalogue that predates them.
+const IMPORTED = JSON.parse(JSON.stringify(P.filter(p => p.universal && /^kw-/.test(p.id))));
 const BASE_P = new Set(P.map(p => p.id)), BASE_C = new Set(Object.keys(CATS));
 const pUrl = id => BASE_P.has(id) ? `product-${id}.html` : `product.html?id=${encodeURIComponent(id)}`;
 const cUrl = k => BASE_C.has(k) ? `category-${k}.html` : `category.html?cat=${encodeURIComponent(k)}`;
@@ -13,6 +15,7 @@ const qs = k => { try { return new URLSearchParams(location.search).get(k); } ca
 function applyCatalog(c){
   if (!c || !Array.isArray(c.products) || !Array.isArray(c.cats)) return false;
   P.splice(0, P.length, ...c.products);
+  IMPORTED.forEach(x => { if (!P.some(p => p.id === x.id)) P.push(JSON.parse(JSON.stringify(x))); });
   Object.keys(CATS).forEach(k => delete CATS[k]);
   c.cats.forEach(([k, v]) => { CATS[k] = v; });
   return true;
@@ -155,6 +158,11 @@ const ART = {
 };
 const nProd = n => n===1 ? 'מוצר אחד' : `${n} מוצרים`;
 const art = (key, variant='') => `<div class="tile ${variant}"><svg viewBox="0 0 400 300" aria-hidden="true">${ART[key]()}</svg></div>`;
+// Products imported from the KW store carry real photos (p.img) instead of an ART drawing.
+const photo = (src, alt='') => `<div class="tile photo"><img src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async"></div>`;
+const shot = (p, variant='') => p.img && p.img.length ? photo(p.img[0], p.name) : art(p.art, variant);
+const priceTag = p => (p.fromPrice?'<small class="from">החל מ-</small>':'') + `<span class="price">${ils(p.price)}</span>`;
+const variantOf = (p, sku) => (p.variants||[]).find(v=>v.sku===sku);
 
 const ICON = {
   chip:'<rect x="12" y="12" width="20" height="20" rx="2"/><path d="M17 12V6M22 12V6M27 12V6M17 38v-6M22 38v-6M27 38v-6M12 17H6M12 22H6M12 27H6M38 17h-6M38 22h-6M38 27h-6"/>',
@@ -216,12 +224,12 @@ function card(p){
   const b = p.badge ? `<span class="badge ${p.badge==='מבצע'?'sale':p.badge==='חדש'?'new':''}">${p.badge}</span>` : '';
   const m = k => `<bdi>${carShort(k)}</bdi>`; const fits = p.fit.length>2 ? `${m(p.fit[0])}, ${m(p.fit[1])} ועוד ${p.fit.length-2}` : p.fit.map(m).join(', ');
   return `<a class="card" href="${pUrl(p.id)}">
-    <div class="shot">${b}${art(p.art)}</div>
+    <div class="shot">${b}${shot(p)}</div>
     <div class="body">
       <span class="brand">${p.brand}</span>
       <h3>${bd(p.name)}</h3>
-      <span class="fitline">${fits}</span>
-      <div class="foot"><span><span class="price">${ils(p.price)}</span>${p.was?`<span class="was">${ils(p.was)}</span>`:''}</span>${p.hp?`<span class="gain ltr">+${p.hp} HP</span>`:''}</div>
+      <span class="fitline">${p.universal?'אביזר אוניברסלי למתלים':fits}</span>
+      <div class="foot"><span>${priceTag(p)}${p.was?`<span class="was">${ils(p.was)}</span>`:''}</span>${p.hp?`<span class="gain ltr">+${p.hp} HP</span>`:''}</div>
       <span class="card-cta">לפרטים ולהזמנה</span>
     </div></a>`;
 }
@@ -374,7 +382,7 @@ function Home(){
     <div class="sec-head"><div><span class="eyebrow">הבחירות של הלקוחות</span><h2 class="display h2">מוצרים נבחרים</h2></div>
       <div class="tabs" role="tablist">${Object.entries(tabs).map(([k,v])=>`<button class="tab" role="tab" type="button" data-hometab="${k}" aria-selected="${state.homeTab===k}">${v}</button>`).join('')}</div></div>
     <div class="grid" id="homeGrid">${homeGrid()}</div>
-    <div style="margin-top:28px;text-align:center"><a class="btn btn-ghost" href="products.html">לכל 10 המוצרים</a></div>
+    <div style="margin-top:28px;text-align:center"><a class="btn btn-ghost" href="products.html">לכל ${P.length} המוצרים</a></div>
   </section>
 
   <section class="block band on-dark">
@@ -450,12 +458,12 @@ function ProductPage(p){
     <nav class="crumbs" aria-label="פירורי לחם" style="padding-top:28px"><a href="index.html">ראשי</a><span>/</span><a href="products.html">מוצרים</a><span>/</span><a href="${cUrl(p.cat)}">${CATS[p.cat]?CATS[p.cat].name:''}</a><span>/</span><span>${bd(p.name)}</span></nav>
     <div class="pp">
       <div class="gallery">
-        <div class="main" id="mainShot">${art(p.art)}</div>
-        <div class="thumbs">
+        <div class="main" id="mainShot">${shot(p)}</div>
+        ${p.img ? (p.img.length>1 ? `<div class="thumbs">${p.img.map((src,i)=>`<button type="button" data-img="${i}" aria-pressed="${i===0}" aria-label="תמונה ${i+1}">${photo(src)}</button>`).join('')}</div>` : '') : `<div class="thumbs">
           <button type="button" data-shot="" aria-pressed="true" aria-label="תמונה ראשית">${art(p.art)}</button>
           <button type="button" data-shot="v-glow" aria-pressed="false" aria-label="תאורה חמה">${art(p.art,'v-glow')}</button>
           <button type="button" data-shot="v-detail" aria-pressed="false" aria-label="תקריב">${art(p.art,'v-detail')}</button>
-        </div>
+        </div>`}
       </div>
       <div class="info">
         <div class="brandrow"><span class="b">${p.brand}</span><span class="sku ltr">${p.sku}</span>${p.badge?`<span class="badge ${p.badge==='מבצע'?'sale':p.badge==='חדש'?'new':''}">${p.badge}</span>`:''}</div>
@@ -464,11 +472,13 @@ function ProductPage(p){
         ${p.hp?`<div class="gains"><div><b>+${p.hp}</b><span>כ״ס</span></div><div><b>+${p.nm}</b><span>Nm מומנט</span></div></div>`:''}
         <p style="margin:0 0 22px;color:var(--ink-2)">${p.short}</p>
         <form class="buybox" id="buy" data-id="${p.id}">
-          <div><span class="price">${ils(p.price)}</span>${p.was?`<span class="was">${ils(p.was)}</span>`:''} <span class="vat">כולל מע״מ</span></div>
+          <div><span id="ppPrice">${priceTag(p)}</span>${p.was?`<span class="was">${ils(p.was)}</span>`:''} <span class="vat">כולל מע״מ</span></div>
           <span class="stock ${p.stock?'':'order'}">${p.stock?'במלאי, נשלח תוך 1–3 ימי עסקים':'בהזמנה מיוחדת, אספקה תוך 10–14 ימי עסקים'}</span>
-          <div class="field"><label for="fitSel">התאמה לרכב</label>
+          ${p.universal ? (p.variants ? `<div class="field"><label for="varSel">גרסה</label>
+            <select class="sel" id="varSel"><option value="">בחרו גרסה (${p.variants.length})</option>${p.variants.map(v=>`<option value="${v.sku}">${esc(v.label)} · ${ils(v.price)}</option>`).join('')}</select>
+            <div class="err" id="varErr" role="alert"></div></div>` : '') : `<div class="field"><label for="fitSel">התאמה לרכב</label>
             <select class="sel" id="fitSel"><option value="">בחרו את הרכב שלכם</option>${p.fit.map(k=>`<option value="${k}" ${preset===k?'selected':''}>${carName(k)}</option>`).join('')}</select>
-            <div class="err" id="fitErr" role="alert"></div></div>
+            <div class="err" id="fitErr" role="alert"></div></div>`}
           <div class="buy-row">
             <div class="field"><label for="qtyIn">כמות</label><div class="qty"><button type="button" data-q="-1" aria-label="הפחתה">−</button><input id="qtyIn" value="1" inputmode="numeric" aria-label="כמות"><button type="button" data-q="1" aria-label="הוספה">+</button></div></div>
             <div class="buy-btns">
@@ -491,10 +501,10 @@ function ProductPage(p){
       <div><h3 class="display h3" style="margin-bottom:14px">מה מקבלים</h3><ul class="facts" style="margin:0">${p.features.map(f=>`<li>${f}</li>`).join('')}</ul></div>
     </div>
     <div class="ppanel" data-panel="s" hidden>
-      <table class="spec"><tbody><tr><th>מק״ט</th><td class="mono ltr">${p.sku}</td></tr><tr><th>מותג</th><td>${p.brand}</td></tr>${p.specs.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table><div></div>
+      <table class="spec"><tbody><tr><th>מק״ט</th><td class="mono ltr">${p.variants?`${p.variants.length} מק״טים, לפי גרסה`:p.sku}</td></tr><tr><th>מותג</th><td>${p.brand}</td></tr>${p.specs.map(([k,v])=>`<tr><th>${k}</th><td>${bd(v)}</td></tr>`).join('')}</tbody></table>${p.variants?`<table class="spec vars"><thead><tr><th>מק״ט</th><th>גרסה</th><th>מחיר</th></tr></thead><tbody>${p.variants.map(v=>`<tr><td class="mono ltr">${v.sku}</td><td>${bd(v.label)}</td><td class="mono">${ils(v.price)}</td></tr>`).join('')}</tbody></table>`:'<div></div>'}
     </div>
     <div class="ppanel" data-panel="f" hidden>
-      <ul class="fitlist">${p.fit.map(k=>`<li>${carName(k)}<span>✓ מתאים</span></li>`).join('')}</ul>
+      ${p.universal?`<p>אביזר אוניברסלי: הוא לא נבחר לפי דגם הרכב אלא לפי סוג המתלים שמותקנים אצלכם. שלחו לנו את מספר הסדרה של המתלים או צילום של החלק הישן, ונוודא שהגרסה מתאימה לפני ההזמנה.</p>`:`<ul class="fitlist">${p.fit.map(k=>`<li>${carName(k)}<span>✓ מתאים</span></li>`).join('')}</ul>`}
       <p class="muted">לא מוצאים את הרכב שלכם? חלקים רבים זמינים בייבוא לפי דרישה. התקשרו אלינו: <span class="mono ltr">03-6884836</span></p>
     </div>
 
@@ -641,8 +651,8 @@ function startHeroVideo(){
 const TEST_CARDS = {ok:'4242 4242 4242 4242', declined:'4000 0000 0000 0002'};
 const SHIP_FEE = 49;
 const co = {delivery:'ship', done:null};
-const cartLines = () => cart.map(i=>{ const p=byId(i.id); const unit=p.price+(i.install?p.installPrice:0);
-  return {id:p.id, name:p.name, brand:p.brand, sku:p.sku||'', car:i.car, carLabel:CARS[i.car]?carName(i.car):'', qty:i.qty, price:p.price, install:!!i.install, installPrice:i.install?p.installPrice:0, line:unit*i.qty}; });
+const cartLines = () => cart.map(i=>{ const p=byId(i.id); const v=variantOf(p,i.variant), base=v?v.price:p.price; const unit=base+(i.install?p.installPrice:0);
+  return {id:p.id, name:p.name, brand:p.brand, sku:(v?v.sku:p.sku)||'', variant:v?v.label:'', car:i.car, carLabel:CARS[i.car]?carName(i.car):(v?v.label:''), qty:i.qty, price:base, install:!!i.install, installPrice:i.install?p.installPrice:0, line:unit*i.qty}; });
 const cartTotals = () => { const subtotal=cartLines().reduce((s,l)=>s+l.line,0); const shipping = co.delivery==='ship' && subtotal<500 ? SHIP_FEE : 0; return {subtotal, shipping, total:subtotal+shipping}; };
 const digits = s => String(s||'').replace(/\D/g,'');
 const luhn = n => { let s=0; [...n].reverse().forEach((d,i)=>{ let v=+d; if(i%2){ v*=2; if(v>9) v-=9; } s+=v; }); return n.length>=12 && s%10===0; };
@@ -1155,10 +1165,10 @@ function renderCart(){
   const items = $('#cartItems'), foot = $('#cartFoot');
   if (!cart.length){ items.innerHTML = `<div class="empty" style="margin-top:12px">הסל ריק כרגע.<br><a class="link-arrow" href="products.html" data-close style="display:inline-block;margin-top:12px">למוצרים</a></div>`; foot.innerHTML=''; return; }
   let total=0;
-  items.innerHTML = cart.map((i,idx)=>{ const p=byId(i.id); const line=p.price*i.qty; total+=line;
-    return `<div class="ci"><div class="shot">${art(p.art)}</div><div>
-      <h4>${bd(p.name)}</h4><small>${carName(i.car)}</small>
-      <div class="row"><span class="mono">${i.qty} × ${ils(p.price)}</span><button class="rm" type="button" data-rm="${idx}">הסרה</button></div></div></div>`; }).join('');
+  items.innerHTML = cart.map((i,idx)=>{ const p=byId(i.id); const v=variantOf(p,i.variant), unit=v?v.price:p.price; const line=unit*i.qty; total+=line;
+    return `<div class="ci"><div class="shot">${shot(p)}</div><div>
+      <h4>${bd(p.name)}</h4><small>${v?bd(esc(v.label))+' · <span class="mono ltr">'+v.sku+'</span>':CARS[i.car]?carName(i.car):'<span class="mono ltr">'+p.sku+'</span>'}</small>
+      <div class="row"><span class="mono">${i.qty} × ${ils(unit)}</span><button class="rm" type="button" data-rm="${idx}">הסרה</button></div></div></div>`; }).join('');
   foot.innerHTML = `<div class="tot"><span>סה״כ כולל מע״מ</span><span class="price">${ils(total)}</span></div>
     <span class="muted" style="font-size:13px">${total>=500?'ההזמנה זכאית למשלוח חינם.':'משלוח חינם מעל ₪500'}</span>
     <a class="btn btn-red" href="checkout.html" style="justify-content:center">מעבר לתשלום</a>`;
@@ -1227,6 +1237,7 @@ document.addEventListener('click', e=>{
   if ('clearcar' in t.dataset){ setVeh(null); if (PAGE==='products'||PAGE==='category') rerenderProducts(); else { const f=$('#finder'); if (f) f.outerHTML=finder(); } }
   if ('reset' in t.dataset){ state.brand='all'; setVeh(null); location.href='products.html'; }
   if ('goFinder' in t.dataset){ if (!$('#finder')) { location.href='index.html#finder'; return; } setTimeout(()=>{ const f=$('#finder'); if (f){ f.scrollIntoView({behavior:'smooth',block:'center'}); $('#fMake').focus({preventScroll:true}); } },60); }
+  if (t.dataset.img!==undefined){ const p=byId($('#buy').dataset.id); $('#mainShot').innerHTML=photo(p.img[+t.dataset.img], p.name); $$('[data-img]').forEach(b=>b.setAttribute('aria-pressed', b===t)); }
   if (t.dataset.shot!==undefined){ const p=byId($('#buy').dataset.id); $('#mainShot').innerHTML=art(p.art,t.dataset.shot); $$('[data-shot]').forEach(b=>b.setAttribute('aria-pressed', b===t)); }
   if (t.dataset.ptab){ $$('[data-ptab]').forEach(b=>b.setAttribute('aria-selected', b===t)); $$('[data-panel]').forEach(p=>p.hidden = p.dataset.panel!==t.dataset.ptab); }
   if (t.dataset.q){ const i=$('#qtyIn'); i.value=Math.max(1,Math.min(9,(parseInt(i.value)||1)+parseInt(t.dataset.q))); }
@@ -1253,6 +1264,7 @@ document.addEventListener('change', e=>{
   if (t.id==='fModel'){ const en=$('#fEngine'); en.innerHTML=engineOptions($('#fMake').value, t.value); en.disabled=!t.value; $('#fErr').textContent=''; }
   if (t.id==='fEngine'){ $('#fErr').textContent=''; }
   if (t.id==='fitSel'){ $('#fitErr').textContent=''; }
+  if (t.id==='varSel'){ $('#varErr').textContent=''; const p=byId($('#buy').dataset.id), v=variantOf(p,t.value); $('#ppPrice').innerHTML = v ? `<span class="price">${ils(v.price)}</span>` : priceTag(p); }
 });
 document.addEventListener('submit', e=>{
   e.preventDefault();
@@ -1266,8 +1278,11 @@ document.addEventListener('submit', e=>{
     if (PAGE==='products'||PAGE==='category') rerenderProducts(); else location.href='products.html';
   }
   if (f.id==='buy'){
-    const car=$('#fitSel').value; if (!car){ $('#fitErr').textContent='בחרו רכב כדי לוודא שהחלק מתאים.'; $('#fitSel').focus(); return; }
-    const p=byId(f.dataset.id); const qty=Math.max(1,Math.min(9,parseInt($('#qtyIn').value)||1));     const ex=cart.find(i=>i.id===p.id&&i.car===car); if (ex) ex.qty=Math.min(9,ex.qty+qty); else cart.push({id:p.id,car,qty});
+    const p=byId(f.dataset.id); let car='', variant='';
+    if (p.universal){ if (p.variants){ variant=$('#varSel').value; if (!variant){ $('#varErr').textContent='בחרו גרסה.'; $('#varSel').focus(); return; } } }
+    else { car=$('#fitSel').value; if (!car){ $('#fitErr').textContent='בחרו רכב כדי לוודא שהחלק מתאים.'; $('#fitSel').focus(); return; } }
+    const qty=Math.max(1,Math.min(9,parseInt($('#qtyIn').value)||1));
+    const ex=cart.find(i=>i.id===p.id&&i.car===car&&(i.variant||'')===variant); if (ex) ex.qty=Math.min(9,ex.qty+qty); else cart.push({id:p.id,car,variant,qty});
     save(); renderCart(); openCart();
   }
   if (f.id==='leadForm') submitLead(f);
