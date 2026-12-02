@@ -22,7 +22,7 @@ Leave `npm run dev` running. When you save any file in `src/`, the site rebuilds
 | Page layouts and text (home, about, dyno, contact) | `src/assets/app.js` |
 | Colors, fonts, spacing | `src/assets/style.css` (tokens at the top) |
 | Header, footer, `<head>` | `src/template.html` |
-| Logo | `src/assets/logo.png`, `src/assets/helmet.png` |
+| Logo | `src/assets/logo-light.png` (dark look), `src/assets/logo-dark.png` (light look), `src/assets/helmet.png` |
 
 Adding a product to `data.js` creates its page (`product-<id>.html`) automatically. A new category in `CATS` gets its `category-<key>.html` page the same way.
 
@@ -57,3 +57,6 @@ git push
 Each push to `main` builds the site and publishes it again (`.github/workflows/deploy.yml`).
 
 On a free GitHub plan, the repository has to be public for Pages to work. To use your own domain (for example `pitstop.co.il`), go to **Settings → Pages → Custom domain** and point the domain's DNS to GitHub as shown there.
+
+## Vehicle search (KW list)
+`src/assets/vehicles.json` holds the full KW vehicle-selector list (189 makes, 3,467 models, 32,595 engines; pulled 2026-12-02 from store.kwautomotive.de). The site fetches it only when someone opens the "What are you driving?" search. Engines with a third field carry a `CARS` key from `data.js`, which links them to products; every other engine shows the "import on demand" message. To refresh, re-run the pull and keep the mapping rules (model + kW) for the 10 product-fit keys.

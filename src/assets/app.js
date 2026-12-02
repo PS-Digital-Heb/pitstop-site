@@ -136,6 +136,7 @@ const ART = {
     <text x="136" y="228" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="600" fill="#fff">PCP</text>`;
   }
 };
+const nProd = n => n===1 ? 'מוצר אחד' : `${n} מוצרים`;
 const art = (key, variant='') => `<div class="tile ${variant}"><svg viewBox="0 0 400 300" aria-hidden="true">${ART[key]()}</svg></div>`;
 
 const ICON = {
@@ -186,15 +187,17 @@ function dynoChart(key){
 }
 
 /* ---------- state ---------- */
-const state = {cat:'all', brand:'all', car:'all', sort:'rec', homeTab:'best'};
+const state = {cat:'all', brand:'all', car:'all', veh:null, sort:'rec', homeTab:'best'};
+// state.veh = the visitor's vehicle from the search; state.car = its CARS fit key ('none' when no product fits yet)
 let cart = [];
-try { cart = JSON.parse(localStorage.getItem('pitstop-cart')||'[]').filter(i=>byId(i.id)); const c=localStorage.getItem('pitstop-car'); if (c && CARS[c]) state.car=c; } catch(e){}
-const save = () => { try { localStorage.setItem('pitstop-cart', JSON.stringify(cart)); localStorage.setItem('pitstop-car', state.car); } catch(e){} };
+try { cart = JSON.parse(localStorage.getItem('pitstop-cart')||'[]').filter(i=>byId(i.id)); const v=JSON.parse(localStorage.getItem('pitstop-veh')||'null'); if (v && v.id && v.make) { state.veh=v; state.car=CARS[v.fit]?v.fit:'none'; } } catch(e){}
+const save = () => { try { localStorage.setItem('pitstop-cart', JSON.stringify(cart)); localStorage.setItem('pitstop-veh', JSON.stringify(state.veh)); } catch(e){} };
+const setVeh = v => { state.veh=v; state.car = v ? (CARS[v.fit]?v.fit:'none') : 'all'; save(); updateCarPill(); };
 
 /* ---------- views ---------- */
 function card(p){
   const b = p.badge ? `<span class="badge ${p.badge==='מבצע'?'sale':p.badge==='חדש'?'new':''}">${p.badge}</span>` : '';
-  const m = k => `<bdi>${CARS[k].model}</bdi>`; const fits = p.fit.length>2 ? `${m(p.fit[0])}, ${m(p.fit[1])} ועוד ${p.fit.length-2}` : p.fit.map(m).join(', ');
+  const m = k => `<bdi>${carShort(k)}</bdi>`; const fits = p.fit.length>2 ? `${m(p.fit[0])}, ${m(p.fit[1])} ועוד ${p.fit.length-2}` : p.fit.map(m).join(', ');
   return `<a class="card" href="product-${p.id}.html">
     <div class="shot">${b}${art(p.art)}</div>
     <div class="body">
@@ -202,37 +205,103 @@ function card(p){
       <h3>${bd(p.name)}</h3>
       <span class="fitline">${fits}</span>
       <div class="foot"><span><span class="price">${ils(p.price)}</span>${p.was?`<span class="was">${ils(p.was)}</span>`:''}</span>${p.hp?`<span class="gain ltr">+${p.hp} HP</span>`:''}</div>
+      <span class="card-cta">לפרטים ולהזמנה</span>
     </div></a>`;
 }
 
+/* ---------- vehicle search (make -> model -> engine) ----------
+   The full list (KW vehicle selector: ~190 makes, ~3,500 models, ~32,000 engines) lives in
+   assets/vehicles.json and is fetched only when someone opens the search. Format:
+   {makes:[[make,[[model,[[id,engine,fitKey?],...]],...]],...]}. fitKey links an engine to a
+   CARS key in data.js, which is how products know they fit. No fitKey = import on demand. */
+const POPULAR = ['VW','AUDI','SEAT','CUPRA','SKODA','BMW','MERCEDES-BENZ','PORSCHE','MINI','TOYOTA','HYUNDAI','KIA'];
+let VEH = null, vehLoading = null;
+function loadVehicles(){
+  if (VEH) return Promise.resolve(VEH);
+  if (!vehLoading) vehLoading = fetch('assets/vehicles.json').then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d=>{ VEH=d.makes; return VEH; }).catch(e=>{ vehLoading=null; throw e; });
+  return vehLoading;
+}
+const findMake = n => VEH && VEH.find(m=>m[0]===n);
+const findModel = (mk, n) => { const m=findMake(mk); return m && m[1].find(x=>x[0]===n); };
+const fitName = k => CARS[k] ? `${CARS[k].make} ${CARS[k].model} ${CARS[k].gen}` : '';
+const vehShort = v => v ? v.model.replace(/\s*\d{2}\/\d{4}.*$/,'').replace(/\s*\(.*?\)\s*/g,' ').trim() : '';
+const vehName = v => v ? `${v.make} ${v.model}, ${engLabel(v.engine)}` : '';
+const vehTag = v => v ? `${v.make} ${vehShort(v)}` : '';
+// A KW engine string: "2.0 TSI R 4motion (CD1) - 235kW - 1984ccm - 4 cyl. - All-Wheel Drive"
+function engLabel(e){
+  const kw = +((e.match(/(\d+)kW/)||[])[1]||0);
+  const head = e.split(' - ')[0];
+  return kw ? `${head} · ${Math.round(kw*1.36)} PS` : head;
+}
+// \u2066…\u2069 isolates Latin labels so RTL selects don't reorder "07/2019-" or "2.0 …"
+const opt = (v, label, sel) => `<option value="${esc(v)}" ${sel?'selected':''}>\u2066${esc(label)}\u2069</option>`;
+function makeOptions(sel){
+  if (!VEH) return '<option value="">יצרן…</option>' + (sel?opt(sel,sel,true):'');
+  const all = VEH.map(m=>m[0]), pop = POPULAR.filter(n=>all.includes(n));
+  return '<option value="">יצרן…</option>' + `<optgroup label="נפוצים">${pop.map(n=>opt(n,n,n===sel)).join('')}</optgroup>`
+    + `<optgroup label="כל היצרנים (${all.length})">${all.map(n=>opt(n,n,n===sel&&!pop.includes(n))).join('')}</optgroup>`;
+}
+function modelOptions(make, sel){
+  const m = make && findMake(make);
+  if (!m) return '<option value="">דגם…</option>' + (sel?opt(sel,sel,true):'');
+  return '<option value="">דגם…</option>' + m[1].map(x=>opt(x[0],x[0],x[0]===sel)).join('');
+}
+function engineOptions(make, model, sel){
+  const md = model && findModel(make, model);
+  if (!md) return '<option value="">מנוע…</option>' + (sel&&state.veh?opt(sel,engLabel(state.veh.engine),true):'');
+  if (md[1].length===1) sel = md[1][0][0]; // only one engine: pick it
+  return '<option value="">מנוע…</option>' + md[1].map(c=>opt(c[0], engLabel(c[1]) + (c[2]?' ✓':''), c[0]===sel)).join('');
+}
 function finder(){
-  const makes=[...new Set(Object.values(CARS).map(c=>c.make))];
-  const cur = state.car!=='all' ? CARS[state.car] : null;
+  const v = state.veh, mk = v?v.make:'', md = v?v.model:'';
   return `<form class="finder" id="finder" aria-label="חיפוש חלקים לפי רכב">
-    <div class="label"><b>מה ברכב שלך?</b><span>בחרו רכב ונציג רק חלקים שמתאימים</span></div>
-    <div class="field"><label for="fMake">יצרן</label><select id="fMake"><option value="">בחרו יצרן</option>${makes.map(m=>`<option ${cur&&cur.make===m?'selected':''}>${m}</option>`).join('')}</select></div>
-    <div class="field"><label for="fModel">דגם</label><select id="fModel">${modelOptions(cur?cur.make:'')}</select></div>
-    <div class="go"><button class="btn btn-red" type="submit">הצג חלקים <span class="arrow">←</span></button></div>
+    <div class="label"><b>מה אתם נוהגים?</b><span>בחרו רכב ונציג רק חלקים שמתאימים לו</span></div>
+    <div class="pick">
+      <span class="cap" id="fCap">בחירת רכב <small class="f-count">מתוך רשימת הרכבים של KW</small></span>
+      <div class="selects" role="group" aria-labelledby="fCap">
+        <select id="fMake" aria-label="יצרן">${makeOptions(mk)}</select>
+        <select id="fModel" aria-label="דגם" ${mk?'':'disabled'}>${modelOptions(mk, md)}</select>
+        <select id="fEngine" aria-label="מנוע" ${md?'':'disabled'}>${engineOptions(mk, md, v?v.id:'')}</select>
+      </div>
+      <div class="acts">
+        <button class="f-btn" type="submit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="9" r="2" fill="currentColor"/><circle cx="12" cy="15" r="2" fill="currentColor"/><circle cx="19" cy="8" r="2" fill="currentColor"/></svg>סינון</button>
+        ${v?'<button class="f-clear" type="button" data-clearcar>ניקוי רכב</button>':''}
+        <span class="f-err" id="fErr" role="alert" aria-live="polite"></span>
+      </div>
+    </div>
   </form>`;
 }
-function modelOptions(make){
-  if (!make) return '<option value="">בחרו קודם יצרן</option>';
-  return '<option value="">בחרו דגם</option>' + Object.entries(CARS).filter(([k,c])=>c.make===make).map(([k,c])=>`<option value="${k}" ${state.car===k?'selected':''}>${c.model} (${c.years})</option>`).join('');
+// Fill the selects once the list arrives (keeps what the visitor already picked).
+function hydrateFinder(){
+  const mk=$('#fMake'); if (!mk || mk.dataset.ready) return Promise.resolve();
+  $('#fErr').textContent = VEH ? '' : 'טוען את רשימת הרכבים…';
+  return loadVehicles().then(()=>{
+    const v=state.veh, a=$('#fMake'); if (!a) return;
+    const m=a.value||'', md=$('#fModel').value||'', en=$('#fEngine').value||'';
+    a.innerHTML=makeOptions(m); $('#fModel').innerHTML=modelOptions(m, md); $('#fEngine').innerHTML=engineOptions(m, md, en || (v?v.id:''));
+    a.dataset.ready='1'; $('#fErr').textContent='';
+  }).catch(()=>{ $('#fErr').textContent='לא הצלחנו לטעון את רשימת הרכבים. נסו לרענן את הדף.'; });
+}
+function pickVehicle(make, model, id){
+  const md=findModel(make, model), c=md && md[1].find(x=>x[0]===id); if (!c) return null;
+  return {id:c[0], make, model, engine:c[1], fit:c[2]||''};
 }
 
 function Home(){
   const tabs = {best:'רבי מכר', engine:'מנוע ותוכנה', chassis:'שלדה ובלמים'};
   return `
-  <section class="hero hero-video" aria-label="פתיח">
+  <section class="hero hero-video on-dark" aria-label="פתיח">
     <!-- PLACEHOLDER VIDEO: hero-loop.mp4 + hero-poster.jpg are a temporary light-streak loop, not real footage.
          Replace both with real car footage from the shop (MP4 H.264, 1920x1080, 8-15 s loop, under ~6 MB, no audio)
          and keep the same file names, or update src/poster here. -->
     <video class="hv-media" src="assets/hero-loop.mp4" poster="assets/hero-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
     <canvas id="smoke" aria-hidden="true"></canvas>
     <div class="hv-shade" aria-hidden="true"></div>
+    <div class="hv-stripe" aria-hidden="true"></div>
     <div class="wrap hv-content">
-      <span class="eyebrow hv-in" style="--d:.1s">יבואן ונציג רשמי · מאז 2002</span>
-      <h1 class="display h1 hv-in" style="margin-top:18px;--d:.25s">ביצועים<br><span class="stroke">שנולדו</span> <span class="red">במסלול.</span></h1>
+      <span class="eyebrow hv-in" style="--d:.1s">ביצועים · שדרוגים · מאז 2002</span>
+      <h1 class="display h1 hv-in" style="margin-top:20px;--d:.25s">הרכב שלך.<br><span class="red">רק חזק יותר.</span></h1>
       <p class="lead hv-in" style="--d:.4s">חלקי ביצועים מהמותגים המובילים בעולם, התקנה מקצועית וכיוון מנוע על דיינו. הכל תחת קורת גג אחת בחולון.</p>
       <div class="hero-ctas hv-in" style="--d:.55s"><a class="btn btn-red" href="products.html">לקטלוג המוצרים <span class="arrow">←</span></a><a class="btn btn-ghost" href="dyno.html">קביעת תור לדיינו</a></div>
       <a class="hv-promo hv-in" style="--d:.7s" href="product-st-xta.html"><i class="dot" aria-hidden="true"></i><span>סוף עונה: 15% הנחה על מתלי <bdi>ST XTA</bdi></span></a>
@@ -261,11 +330,11 @@ function Home(){
   </section>
 
   <section class="wrap" style="padding-bottom:clamp(64px,8vw,112px)">
-    <div class="sec-head"><div><span class="eyebrow">קטגוריות</span><h2 class="display h2">לפי מערכת ברכב</h2></div><a class="link-arrow" href="products.html">לכל המוצרים</a></div>
-    <div class="cats">${Object.entries(CATS).map(([k,c])=>`<a class="cat" href="category-${k}.html">${icon(c.icon)}<b>${c.name}</b><small>${P.filter(p=>p.cat===k).length} מוצרים</small></a>`).join('')}</div>
+    <div class="sec-head"><div><span class="eyebrow">קנו לפי קטגוריה</span><h2 class="display h2">לפי מערכת ברכב</h2></div><a class="btn btn-ghost btn-sm" href="products.html">לכל המוצרים <span class="arrow">←</span></a></div>
+    <div class="cats">${Object.entries(CATS).map(([k,c],i)=>`<a class="cat" href="category-${k}.html"><span class="cat-num" aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${icon(c.icon)}<b>${c.name}</b><small><span>${nProd(P.filter(p=>p.cat===k).length)}</span><span class="go" aria-hidden="true">←</span></small></a>`).join('')}<a class="cat cat-all" href="products.html"><span class="cat-num" aria-hidden="true">${String(Object.keys(CATS).length+1).padStart(2,'0')}</span><b>כל הקטלוג</b><small><span>${P.length} מוצרים</span><span class="go" aria-hidden="true">←</span></small></a></div>
   </section>
 
-  <section class="block story" style="background:radial-gradient(50% 80% at 50% 100%,rgba(223,31,38,.16),transparent 70%)">
+  <section class="block story">
     <div class="wrap">
       <span class="eyebrow">ONE STOP SHOP לספורט מוטורי</span>
       <h2 class="display h2">נולדנו במסלול. בנויים לכביש.</h2>
@@ -276,22 +345,22 @@ function Home(){
   <div class="marquee" aria-label="המותגים שלנו"><div class="marquee-track">${Array(2).fill(['KW','ST SUSPENSIONS','REMUS','APR','PCP','OMP','HOOSIER'].map(b=>`<span>${b}<i> ·</i></span>`).join('')).join('')}</div></div>
 
   <section class="block wrap">
-    <div class="sec-head"><div><span class="eyebrow">Built to upgrade</span><h2 class="display h2">למה משדרגים</h2></div></div>
+    <div class="sec-head"><div><span class="eyebrow">למה משדרגים</span><h2 class="display h2">סאונד, כוח ורוח מוטורספורט</h2></div></div>
     <div class="panels">
-      <div class="panel p-sound"><div class="bgart"><svg viewBox="0 0 300 200" width="80%" aria-hidden="true">${Array.from({length:40},(_,i)=>{const h=10+Math.abs(Math.sin(i*.55)*Math.cos(i*.21))*150;return `<rect x="${i*7.5}" y="${100-h/2}" width="3.5" height="${h}" fill="${i%9===4?'#df1f26':'#f3f1ee'}" fill-opacity="${i%9===4?1:.55}"/>`}).join('')}</svg></div><span class="num">01</span><h3>סאונד</h3><p>מערכות פליטה עם שסתום אלקטרוני: שקטות בעיר, מלאות במסלול.</p></div>
-      <div class="panel p-power"><div class="bgart"><span class="bignum">+66</span></div><span class="num">02</span><h3>ביצועים</h3><p>תוכנה, יניקה וטורבו שמוסיפים כוח מדיד. כל שדרוג נבדק על הדיינו.</p></div>
-      <div class="panel p-spirit"><div class="bgart"><img src="assets/helmet.png" alt="" width="108" height="108" style="width:52%;height:auto;filter:drop-shadow(0 0 60px rgba(223,31,38,.7))"></div><span class="num">03</span><h3>רוח מוטורספורט</h3><p>ציוד מירוצים, מתלים וצמיגי מסלול לנהגים שמתחרים באמת.</p></div>
+      <div class="panel p-sound on-dark"><div class="bgart"><svg viewBox="0 0 300 200" width="80%" aria-hidden="true">${Array.from({length:40},(_,i)=>{const h=10+Math.abs(Math.sin(i*.55)*Math.cos(i*.21))*150;return `<rect x="${i*7.5}" y="${100-h/2}" width="3.5" height="${h}" fill="${i%9===4?'#df1f26':'#f3f1ee'}" fill-opacity="${i%9===4?1:.55}"/>`}).join('')}</svg></div><span class="num">01</span><h3>סאונד</h3><p>מערכות פליטה עם שסתום אלקטרוני: שקטות בעיר, מלאות במסלול.</p></div>
+      <div class="panel p-power on-dark"><div class="bgart"><span class="bignum">+66</span></div><span class="num">02</span><h3>ביצועים</h3><p>תוכנה, יניקה וטורבו שמוסיפים כוח מדיד. כל שדרוג נבדק על הדיינו.</p></div>
+      <div class="panel p-spirit on-dark"><div class="bgart"><img src="assets/helmet.png" alt="" width="108" height="108" style="width:52%;height:auto;filter:drop-shadow(0 0 60px rgba(223,31,38,.7))"></div><span class="num">03</span><h3>רוח מוטורספורט</h3><p>ציוד מירוצים, מתלים וצמיגי מסלול לנהגים שמתחרים באמת.</p></div>
     </div>
   </section>
 
   <section class="wrap" style="padding-bottom:clamp(64px,8vw,112px)">
-    <div class="sec-head"><div><span class="eyebrow">Fine-tuned for the road</span><h2 class="display h2">מוצרים נבחרים</h2></div>
+    <div class="sec-head"><div><span class="eyebrow">הבחירות של הלקוחות</span><h2 class="display h2">מוצרים נבחרים</h2></div>
       <div class="tabs" role="tablist">${Object.entries(tabs).map(([k,v])=>`<button class="tab" role="tab" type="button" data-hometab="${k}" aria-selected="${state.homeTab===k}">${v}</button>`).join('')}</div></div>
     <div class="grid" id="homeGrid">${homeGrid()}</div>
     <div style="margin-top:28px;text-align:center"><a class="btn btn-ghost" href="products.html">לכל 10 המוצרים</a></div>
   </section>
 
-  <section class="block" style="border-top:1px solid var(--line);background:#08080a">
+  <section class="block band on-dark">
     <div class="wrap dyno-wrap">
       <div>
         <span class="eyebrow">DynoJet · כיוון בסדנה</span>
@@ -329,12 +398,13 @@ function Products(){
   return `
   <div class="page-head"><div class="wrap">
     <nav class="crumbs" aria-label="פירורי לחם"><a href="index.html">ראשי</a><span>/</span><a href="products.html">מוצרים</a>${state.cat!=='all'?`<span>/</span><span>${title}</span>`:''}</nav>
-    <h1 class="display h1" style="font-size:clamp(60px,8vw,110px)">${title}</h1>
+    <span class="eyebrow">${state.cat==='all'?'הקטלוג':'קטגוריה'}</span>
+    <h1 class="display h1" style="margin-top:12px">${title}</h1>
     <p class="lead" style="margin-top:12px">חלקי ביצועים מקוריים מ-${brands.length} מותגים, עם התאמה מדויקת לרכב והתקנה בסדנה.</p>
   </div></div>
+  <div class="wrap catalog-finder">${finder()}</div>
   <div class="wrap catalog">
     <aside class="filters" aria-label="סינון">
-      <div><h4>הרכב שלי</h4><select class="sel" id="carSel" aria-label="סינון לפי רכב"><option value="all">כל הרכבים</option>${Object.keys(CARS).map(k=>`<option value="${k}" ${state.car===k?'selected':''}>${carName(k)}</option>`).join('')}</select></div>
       <div><h4>קטגוריה</h4><div class="fl">
         <button type="button" data-cat="all" aria-pressed="${state.cat==='all'}">הכל <small>${P.length}</small></button>
         ${Object.entries(CATS).map(([k,c])=>`<button type="button" data-cat="${k}" aria-pressed="${state.cat===k}">${c.name} <small>${P.filter(p=>p.cat===k).length}</small></button>`).join('')}
@@ -346,12 +416,11 @@ function Products(){
     </aside>
     <div>
       <div class="toolbar">
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="muted"><span class="mono">${list.length}</span> מוצרים</span>
-          ${state.car!=='all'?`<span class="chip">מתאים ל-${carName(state.car)} <button type="button" data-clearcar aria-label="ניקוי סינון רכב">✕</button></span>`:''}</div>
-        <label style="display:flex;gap:10px;align-items:center"><span class="muted" style="font-size:14px">מיון</span>
-          <select class="sel" id="sortSel"><option value="rec" ${state.sort==='rec'?'selected':''}>מומלץ</option><option value="low" ${state.sort==='low'?'selected':''}>מחיר: מהנמוך לגבוה</option><option value="high" ${state.sort==='high'?'selected':''}>מחיר: מהגבוה לנמוך</option><option value="hp" ${state.sort==='hp'?'selected':''}>תוספת כוח</option></select></label>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="muted">מציג ${list.length===1?'<b class="count">מוצר אחד</b>':`<b class="count">${list.length}</b> מוצרים`}</span>
+          ${state.veh?`<span class="chip">מתאים ל-<bdi>${esc(vehTag(state.veh))}</bdi> <button type="button" data-clearcar aria-label="ניקוי סינון רכב">✕</button></span>`:''}</div>
+        <div class="seg" role="group" aria-label="מיון">${[['rec','מומלץ'],['low','מחיר ↑'],['high','מחיר ↓'],['hp','תוספת כוח']].map(([k,v])=>`<button type="button" data-sort="${k}" aria-pressed="${state.sort===k}">${v}</button>`).join('')}</div>
       </div>
-      ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">אין מוצרים שתואמים לסינון הזה. <button class="btn btn-ghost" type="button" data-reset style="margin-top:16px">ניקוי כל הסינונים</button></div>`}
+      ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">${state.veh?`<b class="ondemand-h">ייבוא לפי דרישה</b>עדיין אין באתר חלקים מוכנים ל-<bdi>${esc(vehName(state.veh))}</bdi>${state.car==='none'?'':' בסינון הזה'}. אנחנו מייבאים ישירות מ-KW, ST, REMUS, APR ועוד, ורוב החלקים זמינים להזמנה לרכב שלכם. התקשרו: <span class="mono ltr">03-6884836</span><br>`:'אין מוצרים שתואמים לסינון הזה.'} <button class="btn btn-ghost" type="button" data-reset style="margin-top:16px">ניקוי כל הסינונים</button></div>`}
     </div>
   </div>`;
 }
@@ -376,7 +445,7 @@ function ProductPage(p){
         <h1>${bd(p.name)}</h1>
         <p class="model">${p.model}</p>
         ${p.hp?`<div class="gains"><div><b>+${p.hp}</b><span>כ״ס</span></div><div><b>+${p.nm}</b><span>Nm מומנט</span></div></div>`:''}
-        <p style="margin:0 0 22px;color:#d6d3da">${p.short}</p>
+        <p style="margin:0 0 22px;color:var(--ink-2)">${p.short}</p>
         <form class="buybox" id="buy" data-id="${p.id}">
           <div><span class="price">${ils(p.price)}</span>${p.was?`<span class="was">${ils(p.was)}</span>`:''} <span class="vat">כולל מע״מ</span></div>
           <span class="stock ${p.stock?'':'order'}">${p.stock?'במלאי בסדנה בחולון':'בהזמנה מיוחדת, אספקה תוך 10–14 ימי עסקים'}</span>
@@ -400,7 +469,7 @@ function ProductPage(p){
     </div>
     <div class="ppanel" data-panel="d">
       <div>${p.desc.map(t=>`<p>${t}</p>`).join('')}${p.dyno?`<div class="chart" style="margin-top:24px">${dynoChart(p.dyno)}</div>`:''}</div>
-      <div><h3 class="display" style="font-size:40px;margin-bottom:12px">מה מקבלים</h3><ul class="facts" style="margin:0">${p.features.map(f=>`<li>${f}</li>`).join('')}</ul></div>
+      <div><h3 class="display h3" style="margin-bottom:14px">מה מקבלים</h3><ul class="facts" style="margin:0">${p.features.map(f=>`<li>${f}</li>`).join('')}</ul></div>
     </div>
     <div class="ppanel" data-panel="s" hidden>
       <table class="spec"><tbody><tr><th>מק״ט</th><td class="mono ltr">${p.sku}</td></tr><tr><th>מותג</th><td>${p.brand}</td></tr>${p.specs.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table><div></div>
@@ -435,7 +504,7 @@ function About(){
       </div>
     </div>
     <div class="stats">
-      <div><b class="mono" style="font-family:var(--f-display)">2002</b><span>שנת הקמה</span></div>
+      <div><b>2002</b><span>שנת הקמה</span></div>
       <div><b>7</b><span>מותגים בייצוג רשמי</span></div>
       <div><b>DynoJet</b><span>כיוון ומדידה בסדנה</span></div>
       <div><b>חולון</b><span>סדנה ואולם תצוגה</span></div>
@@ -445,7 +514,7 @@ function About(){
     <div class="sec-head"><div><span class="eyebrow">ייצוג רשמי בישראל</span><h2 class="display h2">המותגים שלנו</h2></div></div>
     <div class="brandlist">${brands.map(([b,d])=>`<div><b>${b}</b><span>${d}</span></div>`).join('')}</div>
   </section>
-  <section class="block" style="background:#08080a;border-block:1px solid var(--line)">
+  <section class="block sunk">
     <div class="wrap two">
       <div><span class="eyebrow">השירותים</span><h2 class="display h2" style="margin-top:12px">מה אנחנו עושים</h2></div>
       <ul class="svc">
@@ -521,7 +590,7 @@ function Contact(){
     <form class="form" id="contactForm" novalidate>
       <div><label class="muted" for="cName">שם מלא</label><input id="cName" required autocomplete="name"></div>
       <div><label class="muted" for="cPhone">טלפון</label><input id="cPhone" required inputmode="tel" autocomplete="tel"></div>
-      <div><label class="muted" for="cCar">רכב</label><select id="cCar"><option value="">לא נבחר</option>${Object.keys(CARS).map(k=>`<option ${state.car===k?'selected':''}>${carName(k)}</option>`).join('')}<option>רכב אחר</option></select></div>
+      <div><label class="muted" for="cCar">רכב</label><select id="cCar"><option value="">לא נבחר</option>${state.veh?`<option selected>${esc(vehName(state.veh))}</option>`:''}${Object.keys(CARS).map(k=>`<option>${carName(k)}</option>`).join('')}<option>רכב אחר</option></select></div>
       <div><label class="muted" for="cTopic">נושא</label><select id="cTopic"><option>הצעת מחיר למוצר</option><option>תור לדיינו</option><option>התקנה בסדנה</option><option>ייבוא לפי דרישה</option><option>אחר</option></select></div>
       <div class="full"><label class="muted" for="cMsg">הודעה</label><textarea id="cMsg" rows="5"></textarea></div>
       <div class="full"><div class="err" id="cErr" role="alert"></div><button class="btn btn-red" type="submit">שליחת פנייה</button></div>
@@ -598,7 +667,7 @@ function render(){
   if (PAGE==='home'){ startSmoke(); startHeroVideo(); if (location.hash==='#finder') setTimeout(()=>{ const f=$('#finder'); f.scrollIntoView({block:'center'}); $('#fMake').focus({preventScroll:true}); },80); }
 }
 function rerenderProducts(){ const y=window.scrollY; app.innerHTML=Products(); window.scrollTo(0,y); }
-function updateCarPill(){ $('#carPillText').textContent = state.car!=='all' ? `${CARS[state.car].model}` : 'חיפוש לפי רכב'; }
+function updateCarPill(){ $('#carPillText').textContent = state.veh ? vehTag(state.veh) : 'חיפוש לפי רכב'; }
 
 /* ---------- cart ---------- */
 function renderCart(){
@@ -623,9 +692,10 @@ document.addEventListener('click', e=>{
   const t = e.target.closest('button, a'); if (!t) return;
   if (t.dataset.hometab){ state.homeTab=t.dataset.hometab; $$('[data-hometab]').forEach(b=>b.setAttribute('aria-selected', b===t)); $('#homeGrid').innerHTML=homeGrid(); }
   if (t.dataset.cat){ location.href = t.dataset.cat==='all' ? 'products.html' : 'category-'+t.dataset.cat+'.html'; }
+  if (t.dataset.sort){ state.sort=t.dataset.sort; rerenderProducts(); }
   if (t.dataset.brand){ state.brand=t.dataset.brand; rerenderProducts(); }
-  if ('clearcar' in t.dataset){ state.car='all'; save(); updateCarPill(); rerenderProducts(); }
-  if ('reset' in t.dataset){ state.brand='all'; state.car='all'; save(); updateCarPill(); location.href='products.html'; }
+  if ('clearcar' in t.dataset){ setVeh(null); if (PAGE==='products'||PAGE==='category') rerenderProducts(); else { const f=$('#finder'); if (f) f.outerHTML=finder(); } }
+  if ('reset' in t.dataset){ state.brand='all'; setVeh(null); location.href='products.html'; }
   if ('goFinder' in t.dataset){ if (!$('#finder')) { location.href='index.html#finder'; return; } setTimeout(()=>{ const f=$('#finder'); if (f){ f.scrollIntoView({behavior:'smooth',block:'center'}); $('#fMake').focus({preventScroll:true}); } },60); }
   if (t.dataset.shot!==undefined){ const p=byId($('#buy').dataset.id); $('#mainShot').innerHTML=art(p.art,t.dataset.shot); $$('[data-shot]').forEach(b=>b.setAttribute('aria-pressed', b===t)); }
   if (t.dataset.ptab){ $$('[data-ptab]').forEach(b=>b.setAttribute('aria-selected', b===t)); $$('[data-panel]').forEach(p=>p.hidden = p.dataset.panel!==t.dataset.ptab); }
@@ -640,17 +710,30 @@ $('#scrim').addEventListener('click', closeCart);
 document.addEventListener('keydown', e=>{ if (e.key==='Escape') closeCart(); });
 $('#menuBtn').addEventListener('click', ()=>{ const n=$('#mobileNav'); const o=n.classList.toggle('open'); $('#menuBtn').setAttribute('aria-expanded', o); });
 
+// Lazy-load the vehicle list the first time someone reaches for the search.
+['pointerover','focusin','touchstart'].forEach(ev=>document.addEventListener(ev, e=>{ if (e.target.closest && e.target.closest('#finder')) hydrateFinder(); }, {passive:true}));
+document.addEventListener('mousedown', e=>{
+  const s=e.target.closest && e.target.closest('#finder select'); if (!s || VEH) return;
+  e.preventDefault(); hydrateFinder().then(()=>{ s.focus(); try { s.showPicker && s.showPicker(); } catch(_){} });
+});
 document.addEventListener('change', e=>{
   const t=e.target;
-  if (t.id==='fMake'){ $('#fModel').innerHTML=modelOptions(t.value); }
-  if (t.id==='carSel'){ state.car=t.value; save(); updateCarPill(); rerenderProducts(); }
-  if (t.id==='sortSel'){ state.sort=t.value; rerenderProducts(); }
+  if (t.id==='fMake'){ const md=$('#fModel'), en=$('#fEngine'); md.innerHTML=modelOptions(t.value); md.disabled=!t.value; en.innerHTML=engineOptions(); en.disabled=true; $('#fErr').textContent=''; }
+  if (t.id==='fModel'){ const en=$('#fEngine'); en.innerHTML=engineOptions($('#fMake').value, t.value); en.disabled=!t.value; $('#fErr').textContent=''; }
+  if (t.id==='fEngine'){ $('#fErr').textContent=''; }
   if (t.id==='fitSel'){ $('#fitErr').textContent=''; }
 });
 document.addEventListener('submit', e=>{
   e.preventDefault();
   const f=e.target;
-  if (f.id==='finder'){ const v=$('#fModel').value; if (!v){ $('#fModel').focus(); return; } state.car=v; save(); updateCarPill(); state.brand='all'; location.href='products.html'; }
+  if (f.id==='finder'){
+    const need = !$('#fMake').value ? ['fMake','בחרו יצרן'] : !$('#fModel').value ? ['fModel','בחרו דגם'] : !$('#fEngine').value ? ['fEngine','בחרו מנוע'] : null;
+    if (need){ $('#fErr').textContent=need[1]; $('#'+need[0]).focus(); return; }
+    if (!VEH){ hydrateFinder(); return; }
+    const v=pickVehicle($('#fMake').value, $('#fModel').value, $('#fEngine').value); if (!v){ $('#fErr').textContent='בחרו מנוע'; return; }
+    setVeh(v); state.brand='all';
+    if (PAGE==='products'||PAGE==='category') rerenderProducts(); else location.href='products.html';
+  }
   if (f.id==='buy'){
     const car=$('#fitSel').value; if (!car){ $('#fitErr').textContent='בחרו רכב כדי לוודא שהחלק מתאים.'; $('#fitSel').focus(); return; }
     const p=byId(f.dataset.id); const qty=Math.max(1,Math.min(9,parseInt($('#qtyIn').value)||1)); const inst=$('#instSel').checked;
@@ -663,6 +746,18 @@ document.addEventListener('submit', e=>{
     $('#cDone').innerHTML='<div class="note ok">הפרטים נקלטו בדף. זהו אתר הדגמה, ולכן הפנייה לא נשלחה בפועל. לתיאום מיידי: <span class="mono ltr">03-6884836</span></div>';
   }
 });
+
+/* ---------- theme (dark "motorsport" / light "premium") ---------- */
+function syncThemeBtn(){
+  const light = document.documentElement.dataset.theme!=='dark', b=$('#themeBtn'); if (!b) return;
+  b.setAttribute('aria-label', light ? 'מעבר לעיצוב כהה' : 'מעבר לעיצוב בהיר'); b.setAttribute('aria-pressed', String(light));
+}
+$('#themeBtn').addEventListener('click', ()=>{
+  const next = document.documentElement.dataset.theme==='dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next; try { localStorage.setItem('pitstop-theme', next); } catch(e){}
+  syncThemeBtn();
+});
+syncThemeBtn();
 
 $('#footCats').innerHTML = Object.entries(CATS).map(([k,c])=>`<li><a href="category-${k}.html">${c.name}</a></li>`).join('');
 updateCarPill(); renderCart(); render();

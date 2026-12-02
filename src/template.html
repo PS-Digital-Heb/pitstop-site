@@ -11,7 +11,8 @@
 <link rel="icon" href="assets/helmet.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Karantina:wght@400;700&family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('pitstop-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body {{BODY_ATTRS}}>
@@ -25,14 +26,18 @@
 </svg>
 
 <div class="util"><div class="wrap">
-  <span><i class="dot"></i>משלוח חינם בהזמנה מעל <b class="mono">₪500</b></span>
-  <span>ייעוץ מומחה: <b class="mono ltr">03-6884836</b></span>
-  <span>החורטים 6, חולון</span>
+  <span>משלוח חינם בהזמנה מעל <b class="mono">₪500</b></span><i aria-hidden="true">·</i>
+  <span>התקנה מקצועית בסדנה בחולון</span><i aria-hidden="true">·</i>
+  <span>ייעוץ טכני <a class="mono ltr" href="tel:036884836">03-6884836</a></span>
 </div></div>
 
 <header class="site">
   <div class="wrap nav">
-    <a class="logo" href="index.html" aria-label="פיטסטופ, לדף הבית"><img src="assets/logo.png" alt="PIT-STOP" width="806" height="143"></a>
+    <a class="logo" href="index.html" aria-label="פיטסטופ, לדף הבית">
+      <img class="logo-for-dark" src="assets/logo-light.png" alt="PIT-STOP" width="806" height="143">
+      <img class="logo-for-light" src="assets/logo-dark.png" alt="" width="806" height="143">
+      <span class="tagline">חלקי שדרוג וביצועים</span>
+    </a>
     <nav class="nav-links" aria-label="ניווט ראשי">
       <a href="products.html" data-nav="products">מוצרים</a>
       <a href="dyno.html" data-nav="dyno">דיינו וכיוון</a>
@@ -44,11 +49,15 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 15l2-6a2 2 0 0 1 2-1.4h10A2 2 0 0 1 19 9l2 6v3h-2.5M3 15v3h2.5M3 15h18M8 18h8"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>
         <span id="carPillText">חיפוש לפי רכב</span>
       </button>
-      <button class="cart-btn" id="cartBtn" type="button" aria-label="סל קניות">
+      <button class="icon-btn theme-btn" id="themeBtn" type="button" aria-label="מעבר לעיצוב כהה">
+        <svg class="i-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>
+        <svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      <button class="icon-btn cart-btn" id="cartBtn" type="button" aria-label="סל קניות">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>
         <span class="cart-count" id="cartCount">0</span>
       </button>
-      <button class="menu-btn" id="menuBtn" type="button" aria-label="תפריט" aria-expanded="false">
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="תפריט" aria-expanded="false">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
     </div>
@@ -63,8 +72,9 @@
 <footer class="site">
   <div class="wrap foot-grid">
     <div>
-      <img src="assets/logo.png" alt="PIT-STOP" style="height:28px;width:auto">
-      <p>סדנה לשיפור ביצועים וספורט מוטורי מאז 2002. נציגים רשמיים של KW, ST, REMUS, APR, PCP, OMP ו-HOOSIER בישראל.</p>
+      <img class="foot-logo logo-for-dark" src="assets/logo-light.png" alt="PIT-STOP" width="806" height="143">
+      <img class="foot-logo logo-for-light" src="assets/logo-dark.png" alt="" width="806" height="143">
+      <p>חלקי שדרוג, ביצועים וכיוון מנוע: בחירה, התקנה וכיול ברמת סדנה. סדנה לשיפור ביצועים וספורט מוטורי מאז 2002. נציגים רשמיים של KW, ST, REMUS, APR, PCP, OMP ו-HOOSIER בישראל.</p>
     </div>
     <div>
       <h4>מוצרים</h4>

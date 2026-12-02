@@ -1,13 +1,20 @@
 /* ---------- data ---------- */
+// Product-fit keys. The search bar uses the full KW vehicle list in assets/vehicles.json (lazy-loaded);
+// engines there carry one of these keys when products fit them. Products list the keys they fit in `fit`.
 const CARS = {
-  'vw-golfr': {make:'פולקסווגן', model:'Golf R Mk8', years:'2021+'},
-  'vw-gti':   {make:'פולקסווגן', model:'Golf GTI Mk8', years:'2020+'},
-  'audi-s3':  {make:'אאודי', model:'S3 8Y', years:'2020+'},
-  'audi-rs3': {make:'אאודי', model:'RS3 8Y', years:'2021+'},
-  'cupra-vz': {make:'קופרה', model:'Formentor VZ', years:'2021+'},
-  'skoda-rs': {make:'סקודה', model:'Octavia RS Mk4', years:'2020+'}
+  'vw-golfr':     {make:'פולקסווגן', model:'Golf R', gen:'Mk8',   engine:'2.0 TSI', code:'EA888.4', hp:320, years:'2021+'},
+  'vw-golfr-mk75':{make:'פולקסווגן', model:'Golf R', gen:'Mk7.5', engine:'2.0 TSI', code:'EA888.3', hp:300, years:'2017-2020'},
+  'vw-gti':       {make:'פולקסווגן', model:'Golf GTI', gen:'Mk8', engine:'2.0 TSI', code:'EA888.4', hp:245, years:'2020+'},
+  'vw-gti-cs':    {make:'פולקסווגן', model:'Golf GTI', gen:'Mk8 Clubsport', engine:'2.0 TSI', code:'EA888.4', hp:300, years:'2021+'},
+  'audi-s3':      {make:'אאודי', model:'S3', gen:'8Y', engine:'2.0 TFSI', code:'EA888.4', hp:310, years:'2020+'},
+  'audi-rs3':     {make:'אאודי', model:'RS3', gen:'8Y', engine:'2.5 TFSI', code:'EA855', hp:400, years:'2021+'},
+  'cupra-vz':     {make:'קופרה', model:'Formentor', gen:'VZ', engine:'2.0 TSI', code:'EA888.4', hp:310, years:'2021+'},
+  'cupra-vz5':    {make:'קופרה', model:'Formentor', gen:'VZ5', engine:'2.5 TFSI', code:'EA855', hp:390, years:'2022+'},
+  'skoda-rs':     {make:'סקודה', model:'Octavia RS', gen:'Mk4', engine:'2.0 TSI', code:'EA888.4', hp:245, years:'2020+'},
+  'skoda-rs-tdi': {make:'סקודה', model:'Octavia RS', gen:'Mk4 TDI', engine:'2.0 TDI', code:'EA288', hp:200, years:'2020+'}
 };
-const carName = k => `${CARS[k].make} ${CARS[k].model} (${CARS[k].years})`;
+const carShort = k => `${CARS[k].model} ${CARS[k].gen}`;
+const carName = k => `${CARS[k].make} ${carShort(k)}, ${CARS[k].engine} ${CARS[k].code} (${CARS[k].years})`;
 
 const CATS = {
   software:   {name:'תוכנה וכיול', icon:'chip'},
@@ -38,7 +45,7 @@ const P = [
 {id:'apr-stage1', cat:'software', brand:'APR', art:'ecu', badge:'רב מכר',
  name:'שדרוג תוכנת מנוע APR Stage 1', model:'מנוע EA888.4 2.0 TSI', sku:'APR-T2-EA8884-S1',
  price:5900, hp:66, nm:110, installPrice:0, install:'כ-1.5 שעות כולל דיינו', warranty:'אחריות APR על התוכנה', stock:true, dyno:'apr1',
- fit:['vw-golfr','audi-s3','cupra-vz'],
+ fit:['vw-golfr','audi-s3','cupra-vz','vw-gti-cs'],
  short:'עד 386 כ״ס ו-530 Nm בלי להחליף חלקים.',
  desc:['כיול APR Stage 1 כותב מחדש את מפות ההזרקה, ההצתה ולחץ הטורבו במחשב המנוע המקורי. השדרוג מתאים לרכב סטוק לחלוטין ולא דורש חלקי חומרה נוספים.','כל כיול עובר בדיקות עמידות ובטיחות של APR, כולל הגנות המנוע המקוריות. בסדנה אנחנו טוענים את התוכנה, מבצעים משיכות דיינו לפני ואחרי ומוסרים לכם את גיליון התוצאות.'],
  features:['תוספת של עד 66 כ״ס ו-110 Nm בדלק 98','שמירה על כל הגנות המנוע המקוריות','אפשרות חזרה לתוכנת מקור בכל עת','משיכות דיינו לפני ואחרי כלולות במחיר','עדכוני תוכנה חינם מ-APR'],
@@ -47,7 +54,7 @@ const P = [
 {id:'apr-intake', cat:'engine', brand:'APR', art:'intake',
  name:'מערכת יניקה פתוחה APR Carbon', model:'מנוע EA888.4 2.0 TSI', sku:'APR-CI100046',
  price:4200, hp:6, nm:8, installPrice:300, install:'כשעה', warranty:'שנתיים', stock:true,
- fit:['vw-golfr','vw-gti','audi-s3','cupra-vz','skoda-rs'],
+ fit:['vw-golfr','vw-gti','audi-s3','cupra-vz','skoda-rs','vw-gti-cs'],
  short:'מסנן בזרימה גבוהה ותא אוויר קר מסיבי קרבון.',
  desc:['מערכת היניקה של APR מחליפה את תיבת האוויר המקורית בתא סגור מסיבי קרבון ובמסנן קוני גדול. האוויר נשאב מאזור הפגוש הקדמי, רחוק מחום המנוע, ומגיע לטורבו בטמפרטורה נמוכה יותר.','הצינור עוצב בסימולציית זרימה כך שמהירות האוויר במד הזרימה נשארת יציבה, והמחשב המקורי ממשיך לקרוא נתונים מדויקים גם ללא כיול.'],
  features:['תא אוויר סגור מסיבי קרבון','מסנן רחיץ ורב-פעמי','סאונד יניקה וטורבו מודגש','התקנה על נקודות החיבור המקוריות','מתאים לרכב סטוק ולשדרוגי Stage'],
@@ -56,7 +63,7 @@ const P = [
 {id:'apr-intercooler', cat:'engine', brand:'APR', art:'intercooler',
  name:'אינטרקולר מוגדל APR', model:'פלטפורמת MQB Evo', sku:'APR-IC100030',
  price:6800, hp:8, nm:12, installPrice:900, install:'כ-3 שעות', warranty:'שנתיים', stock:false,
- fit:['vw-golfr','vw-gti','audi-s3','cupra-vz','skoda-rs'],
+ fit:['vw-golfr','vw-gti','audi-s3','cupra-vz','skoda-rs','vw-gti-cs'],
  short:'ליבה גדולה ב-88% וכוח עקבי במשיכות חוזרות.',
  desc:['באינטרקולר המקורי טמפרטורת האוויר עולה מהר בנהיגה ספורטיבית, והמחשב מוריד כוח כדי להגן על המנוע. ליבת ה-APR בנויה בשיטת Bar & Plate עם נפח גדול בהרבה וזרימה חופשית יותר.','התוצאה היא כוח עקבי במשיכה העשירית כמו בראשונה, על המסלול ובימי קיץ חמים. החלק מומלץ במיוחד לרכבים בשדרוג Stage 2 ומעלה.'],
  features:['ליבת Bar & Plate גדולה ב-88% מהמקורית','ירידה של עד 25°C בטמפרטורת אוויר היניקה','מיכלי קצה יצוקים בזרימה אופטימלית','ללא שינוי בפגוש וללא חיתוך','מתאים לרכבי Stage 1 עד Stage 3'],
@@ -65,7 +72,7 @@ const P = [
 {id:'kw-v3', cat:'suspension', brand:'KW', art:'coilover', badge:'רב מכר',
  name:'מתלי כיוונון KW Variant 3', model:'סט מלא, 4 בולמים', sku:'KW-35280-108',
  price:13500, installPrice:1200, install:'כ-4 שעות כולל גיאומטריה', warranty:'3 שנים', stock:true,
- fit:['vw-golfr','vw-gti','audi-s3','audi-rs3'],
+ fit:['vw-golfr','vw-gti','audi-s3','audi-rs3','vw-gti-cs','vw-golfr-mk75'],
  short:'גובה, ריבאונד וקומפרשן בכיוון נפרד. גוף נירוסטה.',
  desc:['ה-Variant 3 הוא סט המתלים הפופולרי של KW לנהגים שעוברים בין כביש למסלול. שיכוך הקפיצה (Rebound) ושיכוך הדחיסה (Compression) מכוונים בנפרד, כך שאפשר לבנות את התנהגות הרכב בדיוק לפי השימוש.','גוף הבולם עשוי נירוסטה ומוגן מקורוזיה, וכיוון הגובה נעשה בהברגה בלי לשנות את מהלך הבולם. אחרי ההתקנה אנחנו מבצעים כיוון גיאומטריה מלא בסדנה.'],
  features:['16 דרגות ריבאונד ו-6 דרגות קומפרשן','הנמכה של 20–45 מ״מ','גוף נירוסטה עמיד לקורוזיה','ערכת ביטול לבולמים אלקטרוניים (DCC)','כיוון גיאומטריה כלול בהתקנה'],
@@ -74,7 +81,7 @@ const P = [
 {id:'st-xta', cat:'suspension', brand:'ST SUSPENSIONS', art:'coilover-st', badge:'מבצע',
  name:'מתלי כיוונון ST XTA', model:'סט מלא עם תושבות קמבר', sku:'ST-1828080H',
  price:7900, was:9300, installPrice:1200, install:'כ-4 שעות כולל גיאומטריה', warranty:'שנתיים', stock:true,
- fit:['vw-golfr','vw-gti','audi-s3','cupra-vz','skoda-rs'],
+ fit:['vw-golfr','vw-gti','audi-s3','cupra-vz','skoda-rs','vw-gti-cs','vw-golfr-mk75','cupra-vz5','skoda-rs-tdi'],
  short:'קמבר מתכוונן ו-16 דרגות שיכוך במחיר נגיש.',
  desc:['ST Suspensions היא חברת הבת של KW, וה-XTA מביא את ההנדסה שלה לנהגים שרוצים מתלה מסלול במחיר נגיש. 16 דרגות כיוון לשיכוך מאפשרות לעבור בין נוחות יומיומית לאחיזה מקסימלית.','תושבות עליונות מאלומיניום עם כיוון קמבר כלולות בערכה, כך שאפשר לכוון את זווית הגלגל הקדמי לנהיגת מסלול בלי חלקים נוספים.'],
  features:['16 דרגות כיוון שיכוך','תושבות עליונות עם כיוון קמבר','הנמכה של 25–50 מ״מ','גוף פלדה מגולוונת','מבצע סוף עונה: 15% הנחה'],
@@ -83,7 +90,7 @@ const P = [
 {id:'apr-bbk', cat:'brakes', brand:'APR', art:'brakes',
  name:'ערכת בלמים גדולה APR, 6 בוכנות', model:'סרן קדמי, 380 מ״מ', sku:'APR-BRK00030',
  price:22900, installPrice:800, install:'כ-3 שעות', warranty:'שנתיים', stock:false,
- fit:['vw-golfr','audi-s3','audi-rs3','cupra-vz'],
+ fit:['vw-golfr','audi-s3','audi-rs3','cupra-vz','vw-golfr-mk75','cupra-vz5'],
  short:'קליפרים מכורסמים מגוש אחד וצלחות צפות 380 מ״מ.',
  desc:['ערכת הבלמים של APR מחליפה את הבלמים הקדמיים בקליפרים מונובלוק של 6 בוכנות, מכורסמים מגוש אלומיניום אחד. הקשיחות הגבוהה נותנת דוושה קצרה ומדויקת גם אחרי סיבובים רבים במסלול.','הצלחות הדו-חלקיות בקוטר 380 מ״מ צפות על פעמון אלומיניום, מפזרות חום מהר ומפחיתות משקל לא מוקפץ. הערכה כוללת צינורות פלדה קלועה ורפידות ספורט.'],
  features:['קליפר מונובלוק 6 בוכנות','צלחות דו-חלקיות צפות 380 × 34 מ״מ','צינורות בלם בקליעת פלדה','רפידות ספורט לכביש ולמסלול','נכנס מאחורי חישוקי 19 אינץ׳ ומעלה'],
@@ -92,7 +99,7 @@ const P = [
 {id:'apr-coils', cat:'ignition', brand:'APR', art:'coils',
  name:'סלילי הצתה APR, סט 4', model:'מנועי TSI/TFSI 2.0', sku:'APR-MS100187',
  price:1250, installPrice:100, install:'כ-15 דקות', warranty:'שנתיים', stock:true,
- fit:['vw-golfr','vw-gti','audi-s3','cupra-vz','skoda-rs'],
+ fit:['vw-golfr','vw-gti','audi-s3','cupra-vz','skoda-rs','vw-gti-cs','vw-golfr-mk75'],
  short:'ניצוץ חזק ויציב גם בלחץ טורבו גבוה.',
  desc:['בלחץ טורבו גבוה, סלילי ההצתה המקוריים מתקשים לייצר ניצוץ יציב ומופיעות החטאות הצתה. סלילי APR מספקים מתח גבוה יותר וזמן טעינה קצר, והם מתאימים במיוחד לרכבים עם שדרוג תוכנה.','הסלילים נכנסים ישירות במקום המקוריים עם אותו מחבר, וההתקנה לוקחת דקות ספורות.'],
  features:['אנרגיית ניצוץ גבוהה ב-25%','מונעים החטאות הצתה בלחץ טורבו גבוה','החלפה ישירה עם אותו מחבר','ראש אדום APR'],
@@ -101,7 +108,7 @@ const P = [
 {id:'apr-shifter', cat:'drivetrain', brand:'APR', art:'shifter',
  name:'קיצור הילוכים APR Short Shifter', model:'תיבה ידנית 6 הילוכים', sku:'APR-MS100208',
  price:1650, installPrice:350, install:'כ-1.5 שעות', warranty:'שנתיים', stock:true,
- fit:['vw-gti','skoda-rs'],
+ fit:['vw-gti','skoda-rs','vw-gti-cs'],
  short:'מהלך קצר ב-30% ותחושה מכנית חדה.',
  desc:['קיצור ההילוכים של APR מקצר את מהלך הידית בין ההילוכים ומחליף את הגומיות הרכות של המקור ברכיבים קשיחים. כל העברה מרגישה מדויקת וקצרה יותר.','גובה הידית מתכוונן בשלושה מצבים כדי להתאים לתנוחת הנהיגה שלכם. הערכה מתאימה לתיבות ידניות של 6 הילוכים בפלטפורמת MQB.'],
  features:['קיצור מהלך ב-30%','גובה ידית מתכוונן ב-3 מצבים','רכיבים מכורסמים מאלומיניום ופלדה','שימוש בידית ובבסיס המקוריים'],
@@ -110,7 +117,7 @@ const P = [
 {id:'pcp-is38', cat:'engine', brand:'PCP', art:'turbo', badge:'חדש',
  name:'טורבו היברידי PCP IS38+', model:'כולל כיול Stage 3 ייעודי', sku:'PCP-IS38P-HYB',
  price:11900, hp:110, nm:140, installPrice:3500, install:'כ-8 שעות כולל דיינו', warranty:'שנה, אחריות PCP', stock:false, dyno:'pcp',
- fit:['vw-golfr','audi-s3','cupra-vz'],
+ fit:['vw-golfr','audi-s3','cupra-vz','vw-gti-cs'],
  short:'עד 430 כ״ס ו-560 Nm עם כיול PCP תואם.',
  desc:['ה-IS38+ של Power Code Performance משתמש בגוף הטורבו המקורי עם גלגל מדחס גדול יותר וגלגל טורבינה מעודכן. ההתקנה נשארת על נקודות החיבור המקוריות, והתגובה נשארת חדה כמעט כמו במקור.','הטורבו מגיע עם כיול PCP ייעודי שמכוון אצלנו על הדיינו. מומלץ להתקין אותו יחד עם אינטרקולר מוגדל ומערכת יניקה פתוחה.'],
  features:['גלגל מדחס מכורסם מגוש אחד (Billet)','החלפה ישירה בגוף המקורי','כיול PCP ייעודי וכיוון דיינו כלולים','עד 430 כ״ס ו-560 Nm','אחריות PCP לשנה'],
