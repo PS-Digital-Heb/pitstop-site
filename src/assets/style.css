@@ -585,6 +585,21 @@ fieldset legend{font-weight:800;font-size:15px;padding-inline:6px}
 .fitgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .fitgrid .check{font-size:14px}
 .pform .field{margin-bottom:12px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.lcard{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-inline-start:4px solid #e0a020;border-radius:var(--radius);padding:16px 18px;min-width:0;transition:box-shadow .3s,border-color .3s}
+.lcard.complete{border-inline-start-color:#2fbf63}
+.lcard.focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft),var(--shadow)}
+.lcard header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.lcard h3{margin:0;font:800 22px/1.2 var(--f-display);overflow-wrap:anywhere}
+.lcard .spec{font-size:14px}
+.lcard .spec th{width:26%;padding:8px 0}
+.lcard .spec td{padding:8px 0;overflow-wrap:anywhere}
+.lcard .spec a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
+.lcard .spec a:hover{color:var(--red)}
+.lcard footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.lcard footer .btn-link{margin-inline-start:auto}
+.btn-link{background:none;border:0;padding:4px;color:var(--mute);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.btn-link:hover{color:#c0141f}
 
 @media (max-width:900px){
   .co-grid{grid-template-columns:1fr}

@@ -7,6 +7,8 @@
      products   {...product fields from data.js, order}      pitstop-db.products
      categories {name, icon, order}  (doc id = category key) pitstop-db.cats
      orders     {number, createdMs, status, customer, items, totals, payment}  pitstop-orders
+     leads      {name, phone, email, car, product, productId, page, createdMs, status}  pitstop-leads
+                ("לפרטים והזמנה" form; the doc id goes into the WhatsApp/email link admin.html#lead=<id>)
    data.js stays the seed: until the admin saves anything, the catalogue is data.js as shipped.
    Classic script (no import/export): build.mjs evals it together with data.js and app.js. */
 const Store = (() => {
@@ -14,7 +16,7 @@ const Store = (() => {
   const mode = CFG ? 'firebase' : 'local';
   const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
   const LOCAL_ADMIN = {user:'avi', pass:'1234'};   // demo mode only: data never leaves this browser
-  const K = {db:'pitstop-db', orders:'pitstop-orders', cache:'pitstop-catalog-cache', admin:'pitstop-admin'};
+  const K = {db:'pitstop-db', orders:'pitstop-orders', leads:'pitstop-leads', cache:'pitstop-catalog-cache', admin:'pitstop-admin'};
 
   const ls = {
     get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
@@ -105,6 +107,31 @@ const Store = (() => {
     const f = await firebase(); await f.db.collection('orders').doc(id).delete();
   }
 
+  /* ----- leads ("לפרטים והזמנה") ----- */
+  // Saves a lead with status 'pending' and returns its id (used for the dashboard link in the notifications).
+  async function addLead(l){
+    const lead = {...clone(l), createdMs: Date.now(), status: 'pending'};
+    if (mode === 'local'){ const all = ls.get(K.leads, []); const id = 'L' + lead.createdMs.toString(36); all.push({...lead, id}); ls.set(K.leads, all); return id; }
+    const f = await firebase();
+    const ref = await f.db.collection('leads').add({...lead, createdAt: f.FV.serverTimestamp()});
+    return ref.id;
+  }
+  async function listLeads(){
+    let all;
+    if (mode === 'local') all = ls.get(K.leads, []);
+    else { const f = await firebase(); const s = await f.db.collection('leads').orderBy('createdMs', 'desc').get(); all = s.docs.map(d => {const {createdAt, ...l} = d.data(); return {...l, id:d.id};}); }
+    return all.sort((a, b) => b.createdMs - a.createdMs);   // latest first
+  }
+  async function setLeadStatus(id, status){
+    const patch = {status, completedMs: status === 'complete' ? Date.now() : null};
+    if (mode === 'local'){ const all = ls.get(K.leads, []); const l = all.find(x => x.id === id); if (l) Object.assign(l, patch); ls.set(K.leads, all); return patch; }
+    const f = await firebase(); await f.db.collection('leads').doc(id).update(patch); return patch;
+  }
+  async function deleteLead(id){
+    if (mode === 'local'){ ls.set(K.leads, ls.get(K.leads, []).filter(l => l.id !== id)); return; }
+    const f = await firebase(); await f.db.collection('leads').doc(id).delete();
+  }
+
   /* ----- admin login ----- */
   async function currentAdmin(){
     if (mode === 'local') return ls.get(K.admin, null);
@@ -122,5 +149,5 @@ const Store = (() => {
   }
   async function logout(){ if (mode === 'local') ls.del(K.admin); else { const f = await withAuth(); await f.auth.signOut(); } }
 
-  return {mode, demoLogin: mode === 'local' ? LOCAL_ADMIN : null, loadCatalog, cachedCatalog, saveCatalog, placeOrder, listOrders, setOrderStatus, deleteOrder, currentAdmin, login, logout};
+  return {mode, demoLogin: mode === 'local' ? LOCAL_ADMIN : null, loadCatalog, cachedCatalog, saveCatalog, placeOrder, listOrders, setOrderStatus, deleteOrder, addLead, listLeads, setLeadStatus, deleteLead, currentAdmin, login, logout};
 })();

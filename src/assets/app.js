@@ -744,13 +744,20 @@ document.addEventListener('input', e=>{
 });
 
 /* ---------- admin dashboard ---------- */
-const adm = {who:null, tab:'orders', orders:[], ofilter:'all', open:{}, q:'', pcat:'all', edit:null, editCat:null, busy:false, msg:''};
+const adm = {who:null, tab:'orders', orders:[], ofilter:'all', leads:[], lfilter:'pending', focus:null, open:{}, q:'', pcat:'all', edit:null, editCat:null, busy:false, msg:''};
 const STATUS = {pending:'ממתינה', complete:'הושלמה'};
+const LSTATUS = {pending:'ממתין', complete:'הושלם'};
 const BADGES = ['', 'רב מכר', 'מבצע', 'חדש'];
 const slug = s => String(s||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48);
 
 function Admin(){ return `<div class="wrap admin" id="adminRoot"><div class="admin-card" style="margin:56px auto;max-width:420px;text-align:center">טוען…</div></div>`; }
+// Deep link from the WhatsApp/email notification: admin.html#lead=<id> opens that inquiry's card.
+function adminHash(){
+  const m = location.hash.match(/^#lead=([\w-]{1,64})$/); if (!m) return false;
+  adm.tab='leads'; adm.focus=m[1]; adm.lfilter='all'; adm.edit=null; adm.editCat=null; return true;
+}
 async function adminBoot(){
+  adminHash();
   adm.who = await Store.currentAdmin().catch(()=>null);
   if (adm.who) { await adminLoad(); return adminDraw(); }
   adminDraw();
@@ -759,10 +766,22 @@ async function adminBoot(){
 async function adminLoad(){
   // First admin visit on a fresh backend: copy the data.js catalogue in, so every existing product and category is kept.
   if (Store.mode==='firebase'){ try { if (!(await Store.loadCatalog())) await Store.saveCatalog(catalogNow()); } catch(e){ adm.msg='לא הצלחנו לסנכרן את הקטלוג: '+(e.message||e); return; } }
-  try { adm.orders = await Store.listOrders(); adm.msg=''; }
-  catch(e){ adm.msg = 'לא הצלחנו לטעון הזמנות: ' + (e.message||e); }
+  const [o, l] = await Promise.allSettled([Store.listOrders(), Store.listLeads()]);
+  const fails=[];
+  if (o.status==='fulfilled') adm.orders=o.value; else fails.push('הזמנות: '+(o.reason?.message||o.reason));
+  if (l.status==='fulfilled') adm.leads=l.value; else fails.push('פניות: '+(l.reason?.message||l.reason));
+  adm.msg = fails.length ? 'לא הצלחנו לטעון '+fails.join(' · ') : '';
 }
-function adminDraw(){ const r=$('#adminRoot'); if (r) r.innerHTML = adm.who ? adminDash() : adminLogin(); }
+function adminDraw(){
+  const r=$('#adminRoot'); if (!r) return;
+  r.innerHTML = adm.who ? adminDash() : adminLogin();
+  if (adm.who && adm.tab==='leads' && adm.focus){   // scroll to the card the notification linked to
+    const c=document.getElementById('lead-'+adm.focus);
+    if (c){ c.classList.add('focus'); setTimeout(()=>c.scrollIntoView({block:'center', behavior:'smooth'}), 60); }
+    adm.focus=null;
+  }
+}
+window.addEventListener('hashchange', async ()=>{ if (PAGE==='admin' && adminHash() && adm.who){ await adminLoad(); adminDraw(); } });
 function adminLogin(){
   const d=Store.demoLogin;
   return `<form class="admin-card login" id="loginForm" autocomplete="on">
@@ -776,8 +795,8 @@ function adminLogin(){
   </form>`;
 }
 function adminDash(){
-  const pend=adm.orders.filter(o=>o.status==='pending').length;
-  const tabs=[['orders',`הזמנות${pend?` <span class="count-dot">${pend}</span>`:''}`],['products',`מוצרים <small>${P.length}</small>`],['cats',`קטגוריות <small>${Object.keys(CATS).length}</small>`]];
+  const pend=adm.orders.filter(o=>o.status==='pending').length, lpend=adm.leads.filter(l=>l.status==='pending').length;
+  const tabs=[['orders',`הזמנות${pend?` <span class="count-dot">${pend}</span>`:''}`],['leads',`פניות${lpend?` <span class="count-dot">${lpend}</span>`:''}`],['products',`מוצרים <small>${P.length}</small>`],['cats',`קטגוריות <small>${Object.keys(CATS).length}</small>`]];
   return `
   <div class="admin-top">
     <div><span class="eyebrow">לוח ניהול</span><h1 class="display h2" style="margin:8px 0 0">פיטסטופ</h1></div>
@@ -785,7 +804,7 @@ function adminDash(){
   </div>
   <div class="seg admin-tabs" role="tablist">${tabs.map(([k,v])=>`<button type="button" role="tab" data-atab="${k}" aria-pressed="${adm.tab===k}">${v}</button>`).join('')}</div>
   ${adm.msg?`<div class="note" style="margin-top:16px">${esc(adm.msg)}</div>`:''}
-  <div class="admin-body">${adm.tab==='orders'?adminOrders():adm.tab==='products'?(adm.edit?productForm():adminProducts()):adminCats()}</div>`;
+  <div class="admin-body">${adm.tab==='orders'?adminOrders():adm.tab==='leads'?adminLeads():adm.tab==='products'?(adm.edit?productForm():adminProducts()):adminCats()}</div>`;
 }
 
 function adminOrders(){
@@ -822,6 +841,39 @@ function orderRow(o){
         <button class="btn btn-ghost btn-sm" type="button" data-odel="${esc(o.id)}" style="margin-top:14px">מחיקת הזמנה</button></div>
     </div>`:''}
   </div>`;
+}
+
+function adminLeads(){
+  const all=adm.leads, list=all.filter(l=>adm.lfilter==='all'||l.status===adm.lfilter);
+  const done=all.filter(l=>l.status==='complete').length;
+  const stat=(n,l)=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`;
+  return `
+  <div class="stats">${stat(all.length,'פניות')}${stat(all.length-done,'ממתינות לטיפול')}${stat(done,'טופלו')}${stat(all.filter(l=>Date.now()-l.createdMs<7*864e5).length,'ב-7 הימים האחרונים')}</div>
+  <div class="toolbar" style="margin-top:20px">
+    <div class="seg" role="group" aria-label="סינון סטטוס">${[['pending','ממתינות'],['complete','טופלו'],['all','הכל']].map(([k,v])=>`<button type="button" data-lfilter="${k}" aria-pressed="${adm.lfilter===k}">${v}</button>`).join('')}</div>
+    <button class="btn btn-ghost btn-sm" type="button" data-adm="reload">רענון</button>
+  </div>
+  ${list.length?`<div class="lgrid">${list.map(leadCard).join('')}</div>`:`<div class="empty">${all.length?'אין פניות בסינון הזה.':'עדיין אין פניות. כל טופס "לפרטים והזמנה" שנשלח מעמוד מוצר יופיע כאן.'}</div>`}`;
+}
+function leadCard(l){
+  const p=byId(l.productId), tel=String(l.phone||'').replace(/\D/g,''), wa=tel.replace(/^0/,'972');
+  const row=(k,v)=>v?`<tr><th>${k}</th><td>${v}</td></tr>`:'';
+  return `<article class="lcard ${l.status}" id="lead-${esc(l.id)}">
+    <header><span class="pill ${l.status}">${LSTATUS[l.status]||esc(l.status)}</span><span class="muted small">${fmtDate(l.createdMs)}</span></header>
+    <h3>${esc(l.name)}</h3>
+    <table class="spec"><tbody>
+      ${row('נייד', `<a class="mono ltr" href="tel:${esc(tel)}">${esc(l.phone)}</a> · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">וואטסאפ</a>`)}
+      ${row('אימייל', l.email?`<a class="ltr" href="mailto:${esc(l.email)}">${esc(l.email)}</a>`:'')}
+      ${row('רכב', `<span dir="auto">${esc(l.car)}</span>`)}
+      ${row('מוצר', p?`<a href="${pUrl(p.id)}" target="_blank" rel="noopener" dir="auto">${esc(l.product)}</a>`:`<span dir="auto">${esc(l.product)}</span>`)}
+      ${row('נשלח מ', l.page?`<a class="ltr small" href="${esc(l.page)}" target="_blank" rel="noopener">${esc(l.page.replace(/^https?:\/\/[^/]+/,'').replace(/^.*\//,'')||l.page)}</a>`:'')}
+    </tbody></table>
+    <footer>
+      ${l.status==='pending'?`<button class="btn btn-red btn-sm" type="button" data-lstatus="complete" data-lid="${esc(l.id)}">סימון כהושלם</button>`
+        :`<span class="muted small">${l.completedMs?`הושלם ${fmtDate(l.completedMs)}`:''}</span><button class="btn btn-ghost btn-sm" type="button" data-lstatus="pending" data-lid="${esc(l.id)}">החזרה לממתין</button>`}
+      <button class="btn-link small" type="button" data-ldel="${esc(l.id)}">מחיקה</button>
+    </footer>
+  </article>`;
 }
 
 function adminProducts(){
@@ -923,13 +975,16 @@ document.addEventListener('click', async e=>{
   if (PAGE!=='admin') return;
   const t=e.target.closest('button, a'); if (!t) return;
   const d=t.dataset;
-  if (d.atab){ adm.tab=d.atab; adm.edit=null; adm.editCat=null; adm.msg=''; if (d.atab==='orders') await adminLoad(); adminDraw(); }
+  if (d.atab){ adm.tab=d.atab; adm.edit=null; adm.editCat=null; adm.msg=''; if (d.atab==='orders'||d.atab==='leads') await adminLoad(); adminDraw(); }
   if (d.adm==='logout'){ await Store.logout(); adm.who=null; adminDraw(); }
   if (d.adm==='reload'){ await adminLoad(); adminDraw(); }
   if (d.adm==='cancel'){ adm.edit=null; adminDraw(); }
   if (d.adm==='cancelcat'){ adm.editCat=null; adminDraw(); }
   if (d.adm==='reset' && confirm('לשחזר את הקטלוג המקורי? כל המוצרים והקטגוריות שנוספו או נערכו יוחלפו בקטלוג המקורי.')){ applyCatalog(JSON.parse(JSON.stringify(SEED))); await adminSave('הקטלוג המקורי שוחזר.'); }
   if (d.ofilter){ adm.ofilter=d.ofilter; adminDraw(); }
+  if (d.lfilter){ adm.lfilter=d.lfilter; adminDraw(); }
+  if (d.lstatus){ t.disabled=true; try { const patch=await Store.setLeadStatus(d.lid, d.lstatus); const l=adm.leads.find(x=>x.id===d.lid); if (l) Object.assign(l, patch); adm.msg=''; } catch(err){ adm.msg='העדכון נכשל: '+(err.message||err); } adminDraw(); }
+  if (d.ldel && confirm('למחוק את הפנייה לצמיתות?')){ try { await Store.deleteLead(d.ldel); adm.leads=adm.leads.filter(l=>l.id!==d.ldel); } catch(err){ adm.msg='המחיקה נכשלה: '+(err.message||err); } adminDraw(); }
   if (d.oopen){ adm.open[d.oopen]=!adm.open[d.oopen]; adminDraw(); }
   if (d.approve){ t.disabled=true; try { await Store.setOrderStatus(d.approve,'complete'); const o=adm.orders.find(x=>x.id===d.approve); if (o){ o.status='complete'; o.completedMs=Date.now(); } adm.msg=''; } catch(err){ adm.msg='העדכון נכשל: '+(err.message||err); } adminDraw(); }
   if (d.odel && confirm('למחוק את ההזמנה לצמיתות?')){ try { await Store.deleteOrder(d.odel); adm.orders=adm.orders.filter(o=>o.id!==d.odel); } catch(err){ adm.msg='המחיקה נכשלה: '+(err.message||err); } adminDraw(); }
@@ -1038,8 +1093,12 @@ async function submitLead(f){
   if (v('website')) return; // bot filled the honeypot
   const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'שולח…';
   const p = byId(f.dataset.id);
-  const lead = {name:v('name'), phone, email:v('email'), car:v('car'), product:v('product'), productId:p.id, page:location.href};
+  const cut = (s, n) => String(s).slice(0, n);
+  const lead = {name:cut(v('name'),300), phone, email:cut(v('email'),300), car:cut(v('car'),300), product:cut(v('product'),300), productId:p.id, page:cut(location.href,500)};
   try {
+    // Save it for the dashboard's inquiries tab first; its id becomes the link in the WhatsApp/email notification.
+    // If saving fails the notification still goes out, just without the link.
+    try { lead.leadId = await Store.addLead(lead); } catch(e){ console.warn('lead not saved', e); }
     // text/plain + no-cors: a "simple" request, so Apps Script needs no CORS preflight
     if (LEAD_ENDPOINT) await fetch(LEAD_ENDPOINT, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(lead)});
     else console.warn('LEAD_ENDPOINT is empty: lead not sent', lead);

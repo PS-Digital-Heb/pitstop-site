@@ -11,7 +11,13 @@
  *   GREEN_URL    Green-API apiUrl, e.g. https://7105.api.greenapi.com
  *   GREEN_ID     Green-API idInstance
  *   GREEN_TOKEN  Green-API apiTokenInstance
+ *   ADMIN_URL    optional: the dashboard page; default https://ps-digital-heb.github.io/pitstop-site/admin.html
+ *
+ * The site saves each lead in Firestore first and sends its id as leadId, so the email and WhatsApp
+ * carry a link straight to that lead's card in the dashboard (ADMIN_URL#lead=<id>).
  */
+
+const DEFAULT_ADMIN_URL = 'https://ps-digital-heb.github.io/pitstop-site/admin.html';
 
 const FIELDS = ['name', 'phone', 'email', 'car', 'product'];
 
@@ -22,9 +28,12 @@ function doPost(e) {
     FIELDS.forEach(k => { clean[k] = String(lead[k] || '').trim().slice(0, 300); });
     if (!clean.name || !/^05\d{8}$/.test(clean.phone)) return json({ ok: false, error: 'invalid' });
     clean.page = String(lead.page || '').slice(0, 300);
+    const props = PropertiesService.getScriptProperties();
+    // only a Firestore-style id, so the link can't be pointed anywhere else
+    const id = String(lead.leadId || '');
+    clean.link = /^[A-Za-z0-9_-]{1,64}$/.test(id) ? (props.getProperty('ADMIN_URL') || DEFAULT_ADMIN_URL) + '#lead=' + id : '';
 
     logToSheet(clean);
-    const props = PropertiesService.getScriptProperties();
     notifyEmail(clean, props.getProperty('ADMIN_EMAIL'));
     notifyWhatsApp(clean, props.getProperty('WA_PHONE'), props);
     return json({ ok: true });
@@ -42,7 +51,8 @@ function leadText(l) {
     'אימייל: ' + l.email,
     'רכב: ' + l.car,
     'מוצר: ' + l.product,
-    l.page ? 'עמוד: ' + l.page : ''
+    l.page ? 'עמוד: ' + l.page : '',
+    l.link ? '\nלכרטיס הפנייה בלוח הניהול:\n' + l.link : ''
   ].filter(Boolean).join('\n');
 }
 
@@ -50,9 +60,10 @@ function logToSheet(l) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) return; // script not bound to a sheet: skip logging
   const sh = ss.getSheetByName('לידים') || ss.insertSheet('לידים');
-  if (sh.getLastRow() === 0) sh.appendRow(['תאריך', 'שם', 'נייד', 'אימייל', 'רכב', 'מוצר', 'עמוד']);
+  if (sh.getLastRow() === 0) sh.appendRow(['תאריך', 'שם', 'נייד', 'אימייל', 'רכב', 'מוצר', 'עמוד', 'כרטיס בלוח הניהול']);
+  else if (!sh.getRange(1, 8).getValue()) sh.getRange(1, 8).setValue('כרטיס בלוח הניהול');
   // leading apostrophe keeps the phone's leading 0 and stops formula injection
-  sh.appendRow([new Date(), safe(l.name), "'" + l.phone, safe(l.email), safe(l.car), safe(l.product), l.page]);
+  sh.appendRow([new Date(), safe(l.name), "'" + l.phone, safe(l.email), safe(l.car), safe(l.product), l.page, l.link]);
 }
 
 function notifyEmail(l, to) {
@@ -84,6 +95,6 @@ const json = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType
 
 /** Run once from the editor to test email + WhatsApp without the site. */
 function testLead() {
-  const fake = { postData: { contents: JSON.stringify({ name: 'בדיקה', phone: '0501234567', email: 'test@example.com', car: 'Volkswagen Golf R Mk8', product: 'בדיקת מערכת', page: 'editor' }) } };
+  const fake = { postData: { contents: JSON.stringify({ name: 'בדיקה', phone: '0501234567', email: 'test@example.com', car: 'Volkswagen Golf R Mk8', product: 'בדיקת מערכת', page: 'editor', leadId: 'test' }) } };
   console.log(doPost(fake).getContent());
 }
