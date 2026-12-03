@@ -2,13 +2,15 @@
  * Pit-Stop lead notifications: Google Apps Script web app.
  *
  * Receives the "לפרטים והזמנה" form from the product page (POST, JSON as text/plain),
- * logs it to the bound Google Sheet, emails the admin, and sends a WhatsApp via CallMeBot.
+ * logs it to the bound Google Sheet, emails the admin, and sends a WhatsApp via Green-API.
  * Not part of the site build: paste it into Apps Script (see docs/leads-setup.md).
  *
  * Script properties (Project Settings > Script properties), so no secrets live in the repo:
- *   ADMIN_EMAIL    where the email goes, e.g. orders@example.com
- *   WA_PHONE       admin WhatsApp number in international format, e.g. 972501234567
- *   CALLMEBOT_KEY  the API key CallMeBot sent to that WhatsApp number
+ *   ADMIN_EMAIL  where the email goes; several addresses comma-separated
+ *   WA_PHONE     admin WhatsApp number(s), international format, comma-separated, e.g. 972501234567,972521234567
+ *   GREEN_URL    Green-API apiUrl, e.g. https://7105.api.greenapi.com
+ *   GREEN_ID     Green-API idInstance
+ *   GREEN_TOKEN  Green-API apiTokenInstance
  */
 
 const FIELDS = ['name', 'phone', 'email', 'car', 'product'];
@@ -24,7 +26,7 @@ function doPost(e) {
     logToSheet(clean);
     const props = PropertiesService.getScriptProperties();
     notifyEmail(clean, props.getProperty('ADMIN_EMAIL'));
-    notifyWhatsApp(clean, props.getProperty('WA_PHONE'), props.getProperty('CALLMEBOT_KEY'));
+    notifyWhatsApp(clean, props.getProperty('WA_PHONE'), props);
     return json({ ok: true });
   } catch (err) {
     console.error(err);
@@ -63,11 +65,18 @@ function notifyEmail(l, to) {
   });
 }
 
-function notifyWhatsApp(l, phone, key) {
-  if (!phone || !key) return;
-  const url = 'https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent(phone) +
-    '&text=' + encodeURIComponent(leadText(l)) + '&apikey=' + encodeURIComponent(key);
-  UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+// WhatsApp via Green-API (green-api.com): a WhatsApp account linked to an "instance" by QR code
+function notifyWhatsApp(l, phone, props) {
+  const api = props.getProperty('GREEN_URL'), id = props.getProperty('GREEN_ID'), token = props.getProperty('GREEN_TOKEN');
+  if (!phone || !api || !id || !token) return;
+  const url = api.replace(/\/$/, '') + '/waInstance' + id + '/sendMessage/' + token;
+  // WA_PHONE may hold several numbers, comma-separated
+  phone.split(',').map(p => p.replace(/\D/g, '')).filter(Boolean).forEach(p => {
+    UrlFetchApp.fetch(url, {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      payload: JSON.stringify({ chatId: p + '@c.us', message: leadText(l) })
+    });
+  });
 }
 
 const safe = s => /^[=+\-@]/.test(s) ? "'" + s : s;

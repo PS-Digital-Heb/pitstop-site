@@ -658,7 +658,7 @@ function closeCart(){ $('#drawer').classList.remove('open'); $('#scrim').classLi
 /* ---------- leads ("לפרטים והזמנה") ---------- */
 // Web-app URL of the Google Apps Script in scripts/lead-notify.gs (see docs/leads-setup.md).
 // It emails + WhatsApps the admin and logs the lead to a Google Sheet. Empty = form works, nothing is sent.
-const LEAD_ENDPOINT = '';
+const LEAD_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyqa7rvOPwefo2jAjTDhPaQsXxSwogDdFyosKYnm0HXMogcZ6qQmDdsgq_pNrDy4KGW/exec';
 function leadCar(){
   if (state.veh) return vehName(state.veh);
   const k = $('#fitSel') && $('#fitSel').value; return k ? carName(k).replace(/<[^>]+>/g,'') : '';
