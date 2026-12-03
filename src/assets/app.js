@@ -377,7 +377,7 @@ function Home(){
     <div class="sec-head"><div><span class="eyebrow">איך זה עובד</span><h2 class="display h2">מהייעוץ ועד המשיכה הראשונה</h2></div></div>
     <div class="steps">
       <div class="step"><span class="n">01</span><h3>ייעוץ</h3><p>מתאימים את החלק לרכב, לתקציב ולאופן השימוש: כביש, מסלול או שניהם.</p></div>
-      <div class="step"><span class="n">02</span><h3>הזמנה</h3><p>מהמלאי בחולון, או בייבוא ישיר מהיצרן לפי דרישה.</p></div>
+      <div class="step"><span class="n">02</span><h3>הזמנה</h3><p>מהמלאי שלנו, או בייבוא ישיר מהיצרן לפי דרישה.</p></div>
       <div class="step"><span class="n">03</span><h3>התקנה</h3><p>בסדנה שלנו, בלי קיצורי דרך, עם הסבר על תחזוקה ושימוש נכון.</p></div>
       <div class="step"><span class="n">04</span><h3>כיוון ובדיקה</h3><p>מדידה על הדיינו ורישום נתונים, כדי שתדעו בדיוק מה קיבלתם.</p></div>
     </div>
@@ -448,7 +448,7 @@ function ProductPage(p){
         <p style="margin:0 0 22px;color:var(--ink-2)">${p.short}</p>
         <form class="buybox" id="buy" data-id="${p.id}">
           <div><span class="price">${ils(p.price)}</span>${p.was?`<span class="was">${ils(p.was)}</span>`:''} <span class="vat">כולל מע״מ</span></div>
-          <span class="stock ${p.stock?'':'order'}">${p.stock?'במלאי בסדנה בחולון':'בהזמנה מיוחדת, אספקה תוך 10–14 ימי עסקים'}</span>
+          <span class="stock ${p.stock?'':'order'}">${p.stock?'במלאי, נשלח תוך 1–3 ימי עסקים':'בהזמנה מיוחדת, אספקה תוך 10–14 ימי עסקים'}</span>
           <div class="field"><label for="fitSel">התאמה לרכב</label>
             <select class="sel" id="fitSel"><option value="">בחרו את הרכב שלכם</option>${p.fit.map(k=>`<option value="${k}" ${preset===k?'selected':''}>${carName(k)}</option>`).join('')}</select>
             <div class="err" id="fitErr" role="alert"></div></div>
