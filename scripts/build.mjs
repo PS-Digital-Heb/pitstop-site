@@ -39,12 +39,11 @@ export function build() {
   const CATS = Object.entries(probe.win.__catalog.CATS).map(([k, c]) => ({ k, name: c.name }));
 
   const pages = [
-    ['index.html', 'פיטסטופ ספורט מוטורי | חלקי ביצועים, התקנה ודיינו', 'סדנה לשיפור ביצועים וספורט מוטורי בחולון מאז 2002. נציגים רשמיים של KW, ST, REMUS, APR, PCP, OMP ו-HOOSIER.', 'data-page="home"'],
+    ['index.html', 'פיטסטופ ספורט מוטורי | חלקי ביצועים אונליין', 'חלקי ביצועים וספורט מוטורי מאז 2002, עם משלוח עד הבית לכל הארץ. נציגים רשמיים של KW, ST, REMUS, APR, PCP, OMP ו-HOOSIER.', 'data-page="home"'],
     ['products.html', 'כל המוצרים | פיטסטופ', 'קטלוג חלקי ביצועים: תוכנה, יניקה, טורבו, פליטה, מתלים, בלמים והצתה.', 'data-page="products"'],
-    ['about.html', 'אודות | פיטסטופ', 'פיטסטופ: סדנה, יבואן ושותף לדרך בספורט מוטורי מאז 2002.', 'data-page="about"'],
-    ['dyno.html', 'דיינו וכיוון מנוע | פיטסטופ', 'בדיקת כוח, כיוון מנוע מותאם אישית ורישום נתונים על דיינו DynoJet בחולון.', 'data-page="dyno"'],
-    ['contact.html', 'צור קשר | פיטסטופ', 'החורטים 6, חולון. טלפון 03-6884836.', 'data-page="contact"'],
-    ...CATS.map(c => [`category-${c.k}.html`, `${c.name} | פיטסטופ`, `${c.name} מהמותגים המובילים, עם התאמה לרכב והתקנה בסדנה.`, `data-page="category" data-cat="${c.k}"`]),
+    ['about.html', 'אודות | פיטסטופ', 'פיטסטופ: יבואן, חנות אונליין ושותף לדרך בספורט מוטורי מאז 2002.', 'data-page="about"'],
+    ['contact.html', 'צור קשר | פיטסטופ', 'ייעוץ, הצעות מחיר וייבוא לפי דרישה. טלפון 03-6884836.', 'data-page="contact"'],
+    ...CATS.map(c => [`category-${c.k}.html`, `${c.name} | פיטסטופ`, `${c.name} מהמותגים המובילים, עם התאמה לרכב ומשלוח עד הבית.`, `data-page="category" data-cat="${c.k}"`]),
     ...P.map(p => [`product-${p.id}.html`, `${p.name} | ${p.brand} | פיטסטופ`, p.short, `data-page="product" data-id="${p.id}"`]),
   ];
 

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A pitch/demo website that PitStop Digital is building for a client: Pit-Stop, a motorsport tuning shop in Holon. It is meant to win the client and may later become their real site. It is a static, pre-rendered multi-page site. **The site is Hebrew and right-to-left** (`<html lang="he" dir="rtl">`). All user-facing copy is Hebrew; layout and CSS must work RTL (prefer logical properties such as `padding-inline`, `inset-inline-start`).
+A pitch/demo website that PitStop Digital is building for a client: Pit-Stop, a motorsport performance-parts business. Since 2026-12 it is **online-only**: no workshop, no installation or dyno service, no address. Customers install parts with their own mechanic; performance figures are manufacturer data. Don't add workshop copy back. It is meant to win the client and may later become their real site. It is a static, pre-rendered multi-page site. **The site is Hebrew and right-to-left** (`<html lang="he" dir="rtl">`). All user-facing copy is Hebrew; layout and CSS must work RTL (prefer logical properties such as `padding-inline`, `inset-inline-start`).
 
 ## Goals and how to work with the owner
 
@@ -36,7 +36,7 @@ No tests, linter or formatter are configured. Verify a change by running `npm ru
 ## Architecture
 
 - **`src/assets/data.js`**: all products and prices live here. It holds the catalogue as plain top-level consts: `CARS` (compatible cars), `CATS` (categories), `DYNO` (dyno curve points) and `P` (products: `id`, `cat`, `brand`, `art`, `price`, `was`, `installPrice`, `fit` car keys, `dyno` key, `desc`, `features`, `specs`…).
-- **`src/assets/app.js`**: all rendering and behaviour. View functions (`Home`, `Products`, `ProductPage`, `About`, `Dyno`, `Contact`) return HTML strings. `render()` picks a view from `document.body.dataset.page` (plus `data-cat` / `data-id`) and writes it into `#app`. Cart and selected car persist in `localStorage` (`pitstop-cart`, `pitstop-car`).
+- **`src/assets/app.js`**: all rendering and behaviour. View functions (`Home`, `Products`, `ProductPage`, `About`, `Contact`) return HTML strings. `render()` picks a view from `document.body.dataset.page` (plus `data-cat` / `data-id`) and writes it into `#app`. Cart and selected car persist in `localStorage` (`pitstop-cart`, `pitstop-car`).
 - **`src/template.html`**: shared shell (head, header, footer, cart drawer). It has placeholders `{{TITLE}}`, `{{DESC}}`, `{{BODY_ATTRS}}` and `{{CONTENT}}`.
 - **`scripts/build.mjs`**: pre-renders every page by loading the template in jsdom and `eval`-ing `data.js + app.js` **as one script**, then saving `#app`'s HTML into `dist/<page>.html`. The browser later runs the same code again over that HTML.
   - Because of this, `data.js` and `app.js` must stay classic browser scripts (no `import`/`export`, no bundler); `app.js` relies on `data.js`'s top-level consts being in scope.

@@ -302,15 +302,15 @@ function Home(){
     <div class="wrap hv-content">
       <span class="eyebrow hv-in" style="--d:.1s">ביצועים · שדרוגים · מאז 2002</span>
       <h1 class="display h1 hv-in" style="margin-top:20px;--d:.25s">הרכב שלך.<br><span class="red">רק חזק יותר.</span></h1>
-      <p class="lead hv-in" style="--d:.4s">חלקי ביצועים מהמותגים המובילים בעולם, התקנה מקצועית וכיוון מנוע על דיינו. הכל תחת קורת גג אחת בחולון.</p>
-      <div class="hero-ctas hv-in" style="--d:.55s"><a class="btn btn-red" href="products.html">לקטלוג המוצרים <span class="arrow">←</span></a><a class="btn btn-ghost" href="dyno.html">קביעת תור לדיינו</a></div>
+      <p class="lead hv-in" style="--d:.4s">חלקי ביצועים מקוריים מהמותגים המובילים בעולם, עם התאמה מדויקת לרכב שלך ומשלוח עד הבית לכל הארץ.</p>
+      <div class="hero-ctas hv-in" style="--d:.55s"><a class="btn btn-red" href="products.html">לקטלוג המוצרים <span class="arrow">←</span></a><a class="btn btn-ghost" href="#finder" data-go-finder>חיפוש לפי רכב</a></div>
       <a class="hv-promo hv-in" style="--d:.7s" href="product-st-xta.html"><i class="dot" aria-hidden="true"></i><span>סוף עונה: 15% הנחה על מתלי <bdi>ST XTA</bdi></span></a>
     </div>
     <div class="hv-bar"><div class="wrap hv-bar-in">
       <div class="hero-meta">
         <div><b>2002</b><span>שנת הקמה</span></div>
         <div><b>7</b><span>מותגים בייצוג רשמי</span></div>
-        <div><b>DynoJet</b><span>דיינו בסדנה</span></div>
+        <div><b>1–3</b><span>ימי עסקים למשלוח</span></div>
       </div>
       <a class="hv-scroll" href="#finder">גללו למטה<span class="hv-cue" aria-hidden="true"><i></i></span></a>
       <button class="hv-toggle" type="button" data-hero-toggle aria-label="השהיית הווידאו" aria-pressed="false">
@@ -323,9 +323,9 @@ function Home(){
 
   <section class="block wrap">
     <div class="promos">
-      <a class="promo" href="product-apr-stage1.html"><span class="tag">חדש</span><div class="art"><svg viewBox="0 0 400 300">${ART.ecu()}</svg></div><h3>APR Stage 1<br>ל-Golf R Mk8</h3><p>עד 386 כ״ס, כולל משיכות דיינו לפני ואחרי.</p></a>
+      <a class="promo" href="product-apr-stage1.html"><span class="tag">חדש</span><div class="art"><svg viewBox="0 0 400 300">${ART.ecu()}</svg></div><h3>APR Stage 1<br>ל-Golf R Mk8</h3><p>עד 386 כ״ס לפי נתוני APR, בלי חלקי חומרה נוספים.</p></a>
       <a class="promo" href="product-st-xta.html"><span class="tag">מבצע</span><div class="art"><svg viewBox="0 0 400 300">${ART['coilover-st']()}</svg></div><h3>סוף עונה:<br>15% על ST XTA</h3><p>מתלי כיוונון עם קמבר מתכוונן, עד גמר המלאי.</p></a>
-      <a class="promo" href="dyno.html"><span class="tag">סדנה</span><div class="art"><svg viewBox="0 0 400 300">${ART.turbo()}</svg></div><h3>כמה כוח<br>יש לך באמת?</h3><p>בדיקת כוח על דיינו עם גיליון תוצאות מודפס.</p></a>
+      <a class="promo" href="contact.html"><span class="tag">ייבוא</span><div class="art"><svg viewBox="0 0 400 300">${ART.turbo()}</svg></div><h3>לא מצאתם<br>את החלק?</h3><p>מייבאים ישירות מהיצרן לפי דרישה, עד הבית.</p></a>
     </div>
   </section>
 
@@ -338,7 +338,7 @@ function Home(){
     <div class="wrap">
       <span class="eyebrow">ONE STOP SHOP לספורט מוטורי</span>
       <h2 class="display h2">נולדנו במסלול. בנויים לכביש.</h2>
-      <p>מאז 2002 אנחנו מלווים נהגי מירוץ, חובבי מסלול ובעלי רכבי ספורט ויוקרה. אנחנו מייבאים ישירות מהיצרנים, מתאימים כל חלק לרכב ולתקציב, ומתקינים בלי קיצורי דרך.</p>
+      <p>מאז 2002 אנחנו מלווים נהגי מירוץ, חובבי מסלול ובעלי רכבי ספורט ויוקרה. אנחנו מייבאים ישירות מהיצרנים, מתאימים כל חלק לרכב ולתקציב, ושולחים עד הבית.</p>
     </div>
   </section>
 
@@ -348,7 +348,7 @@ function Home(){
     <div class="sec-head"><div><span class="eyebrow">למה משדרגים</span><h2 class="display h2">סאונד, כוח ורוח מוטורספורט</h2></div></div>
     <div class="panels">
       <div class="panel p-sound on-dark"><div class="bgart"><svg viewBox="0 0 300 200" width="80%" aria-hidden="true">${Array.from({length:40},(_,i)=>{const h=10+Math.abs(Math.sin(i*.55)*Math.cos(i*.21))*150;return `<rect x="${i*7.5}" y="${100-h/2}" width="3.5" height="${h}" fill="${i%9===4?'#df1f26':'#f3f1ee'}" fill-opacity="${i%9===4?1:.55}"/>`}).join('')}</svg></div><span class="num">01</span><h3>סאונד</h3><p>מערכות פליטה עם שסתום אלקטרוני: שקטות בעיר, מלאות במסלול.</p></div>
-      <div class="panel p-power on-dark"><div class="bgart"><span class="bignum">+66</span></div><span class="num">02</span><h3>ביצועים</h3><p>תוכנה, יניקה וטורבו שמוסיפים כוח מדיד. כל שדרוג נבדק על הדיינו.</p></div>
+      <div class="panel p-power on-dark"><div class="bgart"><span class="bignum">+66</span></div><span class="num">02</span><h3>ביצועים</h3><p>תוכנה, יניקה וטורבו שמוסיפים כוח מדיד, עם נתוני ביצועים של היצרן.</p></div>
       <div class="panel p-spirit on-dark"><div class="bgart"><img src="assets/helmet.png" alt="" width="108" height="108" style="width:52%;height:auto;filter:drop-shadow(0 0 60px rgba(223,31,38,.7))"></div><span class="num">03</span><h3>רוח מוטורספורט</h3><p>ציוד מירוצים, מתלים וצמיגי מסלול לנהגים שמתחרים באמת.</p></div>
     </div>
   </section>
@@ -363,23 +363,23 @@ function Home(){
   <section class="block band on-dark">
     <div class="wrap dyno-wrap">
       <div>
-        <span class="eyebrow">DynoJet · כיוון בסדנה</span>
-        <h2 class="display h2" style="margin:12px 0 18px">הכוח נמדד, לא מנוחש.</h2>
-        <p class="lead">כל שדרוג תוכנה אצלנו מתחיל ונגמר על הדיינו. מודדים לפני, טוענים, מכוונים ומודדים שוב. הגרף מראה Golf R Mk8 לפני ואחרי APR Stage 1.</p>
+        <span class="eyebrow">נתוני יצרן · APR</span>
+        <h2 class="display h2" style="margin:12px 0 18px">הכוח בגרף, לפני שקונים.</h2>
+        <p class="lead">לכל שדרוג מוצגים נתוני הכוח והמומנט של היצרן, כדי שתדעו מה מקבלים עוד לפני ההזמנה. הגרף מראה Golf R Mk8 לפני ואחרי APR Stage 1, לפי נתוני APR.</p>
         <div class="figures"><div><b>+66</b><span>כ״ס בשיא</span></div><div><b>+110</b><span>Nm מומנט</span></div><div><b>386</b><span>כ״ס אחרי שדרוג</span></div><div><b>530</b><span>Nm אחרי שדרוג</span></div></div>
-        <div style="margin-top:28px"><a class="btn btn-red" href="dyno.html">שירותי דיינו <span class="arrow">←</span></a></div>
+        <div style="margin-top:28px"><a class="btn btn-red" href="product-apr-stage1.html">ל-APR Stage 1 <span class="arrow">←</span></a></div>
       </div>
       <div class="chart">${dynoChart('apr1')}</div>
     </div>
   </section>
 
   <section class="block wrap">
-    <div class="sec-head"><div><span class="eyebrow">איך זה עובד</span><h2 class="display h2">מהייעוץ ועד המשיכה הראשונה</h2></div></div>
+    <div class="sec-head"><div><span class="eyebrow">איך זה עובד</span><h2 class="display h2">מהייעוץ ועד הדלת</h2></div></div>
     <div class="steps">
       <div class="step"><span class="n">01</span><h3>ייעוץ</h3><p>מתאימים את החלק לרכב, לתקציב ולאופן השימוש: כביש, מסלול או שניהם.</p></div>
       <div class="step"><span class="n">02</span><h3>הזמנה</h3><p>מהמלאי שלנו, או בייבוא ישיר מהיצרן לפי דרישה.</p></div>
-      <div class="step"><span class="n">03</span><h3>התקנה</h3><p>בסדנה שלנו, בלי קיצורי דרך, עם הסבר על תחזוקה ושימוש נכון.</p></div>
-      <div class="step"><span class="n">04</span><h3>כיוון ובדיקה</h3><p>מדידה על הדיינו ורישום נתונים, כדי שתדעו בדיוק מה קיבלתם.</p></div>
+      <div class="step"><span class="n">03</span><h3>משלוח</h3><p>עד הבית לכל הארץ תוך 1–3 ימי עסקים, חינם בהזמנה מעל ₪500.</p></div>
+      <div class="step"><span class="n">04</span><h3>התקנה</h3><p>במוסך שלכם, עם הוראות היצרן וליווי טכני שלנו בטלפון ובוואטסאפ.</p></div>
     </div>
   </section>`;
 }
@@ -400,7 +400,7 @@ function Products(){
     <nav class="crumbs" aria-label="פירורי לחם"><a href="index.html">ראשי</a><span>/</span><a href="products.html">מוצרים</a>${state.cat!=='all'?`<span>/</span><span>${title}</span>`:''}</nav>
     <span class="eyebrow">${state.cat==='all'?'הקטלוג':'קטגוריה'}</span>
     <h1 class="display h1" style="margin-top:12px">${title}</h1>
-    <p class="lead" style="margin-top:12px">חלקי ביצועים מקוריים מ-${brands.length} מותגים, עם התאמה מדויקת לרכב והתקנה בסדנה.</p>
+    <p class="lead" style="margin-top:12px">חלקי ביצועים מקוריים מ-${brands.length} מותגים, עם התאמה מדויקת לרכב ומשלוח עד הבית.</p>
   </div></div>
   <div class="wrap catalog-finder">${finder()}</div>
   <div class="wrap catalog">
@@ -452,7 +452,6 @@ function ProductPage(p){
           <div class="field"><label for="fitSel">התאמה לרכב</label>
             <select class="sel" id="fitSel"><option value="">בחרו את הרכב שלכם</option>${p.fit.map(k=>`<option value="${k}" ${preset===k?'selected':''}>${carName(k)}</option>`).join('')}</select>
             <div class="err" id="fitErr" role="alert"></div></div>
-          <label class="check"><input type="checkbox" id="instSel" ${p.installPrice===0?'checked disabled':''}><span>${p.installPrice===0?'התקנה וכיוון בסדנה כלולים במחיר':`הוספת התקנה בסדנה (<span class="mono">${ils(p.installPrice)}</span>, ${p.install})`}</span></label>
           <div class="buy-row">
             <div class="field"><label for="qtyIn">כמות</label><div class="qty"><button type="button" data-q="-1" aria-label="הפחתה">−</button><input id="qtyIn" value="1" inputmode="numeric" aria-label="כמות"><button type="button" data-q="1" aria-label="הוספה">+</button></div></div>
             <div class="buy-btns">
@@ -461,7 +460,7 @@ function ProductPage(p){
             </div>
           </div>
         </form>
-        <ul class="facts"><li>אחריות: ${p.warranty}</li><li>זמן התקנה משוער: ${p.install}</li><li>משלוח חינם בהזמנה מעל ₪500, או איסוף מהסדנה</li></ul>
+        <ul class="facts"><li>אחריות: ${p.warranty}</li><li>זמן התקנה משוער במוסך: ${p.install}</li><li>משלוח עד הבית לכל הארץ, חינם בהזמנה מעל ₪500</li></ul>
       </div>
     </div>
 
@@ -499,18 +498,18 @@ function About(){
   </div></div>
   <section class="block wrap">
     <div class="two">
-      <div><h2 class="display h2">סדנה, יבואן ושותף לדרך</h2></div>
+      <div><h2 class="display h2">יבואן, חנות ושותף לדרך</h2></div>
       <div class="prose">
-        <p>פיטסטופ היא סדנה לשיפור רכבים וספורט מוטורי בחולון, שפועלת מאז 2002. אנחנו משרתים נהגי מירוצים, חובבי ספורט מוטורי ובעלי רכבי ספורט ויוקרה, ומלווים כל לקוח מהבחירה בחלק ועד שהרכב חוזר לכביש או למסלול.</p>
-        <p>אנחנו נציגים רשמיים בישראל של מותגים מובילים בעולם, ומייבאים חלקי ספורט מוטורי גם לפי דרישה. מעבר למכירה, אנחנו מייעצים בבחירת החלקים, מתקינים אותם ומסבירים איך לתחזק ולהשתמש בהם נכון.</p>
-        <p>הסדנה שלנו כוללת אולם תצוגה, אזור המתנה ומתקנים מתקדמים, בהם מכשיר דיינו DynoJet לכיוון מנוע מותאם אישית ולאבחון ורישום נתונים.</p>
+        <p>פיטסטופ מוכרת חלקי ביצועים וספורט מוטורי מאז 2002, והיום כחנות אונליין עם משלוח לכל הארץ. אנחנו משרתים נהגי מירוצים, חובבי ספורט מוטורי ובעלי רכבי ספורט ויוקרה, ומלווים כל לקוח מהבחירה בחלק ועד שהוא מותקן ברכב.</p>
+        <p>אנחנו נציגים רשמיים בישראל של מותגים מובילים בעולם, ומייבאים חלקי ספורט מוטורי גם לפי דרישה. מעבר למכירה, אנחנו מייעצים בבחירת החלקים ומלווים את ההתקנה במוסך שלכם בהדרכה טכנית.</p>
+        <p>כל מוצר באתר מגיע עם התאמה לרכב, נתוני ביצועים של היצרן והערכת זמן התקנה, כדי שתדעו בדיוק מה אתם מזמינים.</p>
       </div>
     </div>
     <div class="stats">
       <div><b>2002</b><span>שנת הקמה</span></div>
       <div><b>7</b><span>מותגים בייצוג רשמי</span></div>
-      <div><b>DynoJet</b><span>כיוון ומדידה בסדנה</span></div>
-      <div><b>חולון</b><span>סדנה ואולם תצוגה</span></div>
+      <div><b>1–3</b><span>ימי עסקים למשלוח</span></div>
+      <div><b>כל הארץ</b><span>משלוח עד הבית</span></div>
     </div>
   </section>
   <section class="wrap" style="padding-bottom:clamp(64px,8vw,112px)">
@@ -524,10 +523,9 @@ function About(){
         <li><b>01</b><span>מכירת מוצרים לשדרוג ביצועים: יניקה, אינטרקולרים, סלילי הצתה, מתלים ופליטה</span></li>
         <li><b>02</b><span>ציוד בטיחות וחלקים תקניים למירוצים</span></li>
         <li><b>03</b><span>ייבוא חלקי ספורט מוטורי לפי דרישה</span></li>
-        <li><b>04</b><span>ייעוץ בבחירת חלקים, התקנה והדרכה לתחזוקה ושימוש נכון</span></li>
-        <li><b>05</b><span>כיוון מנוע מותאם אישית על דיינו DynoJet</span></li>
-        <li><b>06</b><span>אבחון ורישום נתונים (Diagnostic Logging)</span></li>
-        <li><b>07</b><span>ליווי לנהגי מקצוע ולחובבי רכב, כולל סטייל, סאונד ועיצוב</span></li>
+        <li><b>04</b><span>ייעוץ בבחירת חלקים והדרכה טכנית להתקנה, לתחזוקה ולשימוש נכון</span></li>
+        <li><b>05</b><span>משלוח עד הבית לכל הארץ</span></li>
+        <li><b>06</b><span>ליווי לנהגי מקצוע ולחובבי רכב, כולל סטייל, סאונד ועיצוב</span></li>
       </ul>
     </div>
   </section>
@@ -535,72 +533,40 @@ function About(){
     <div class="sec-head"><div><span class="eyebrow">הערכים שלנו</span><h2 class="display h2">איך אנחנו עובדים</h2></div></div>
     <div class="values">
       <div class="value"><h3>איכות</h3><p>השקעה במחקר ופיתוח לצד שירות הוגן. אנחנו עובדים רק עם מותגים שעומדים מאחורי המוצר שלהם.</p></div>
-      <div class="value"><h3>מצוינות</h3><p>התאמת הציוד לתקציב ולצרכים של כל לקוח, בלי קיצורי דרך בהתקנה ובתחזוקה.</p></div>
-      <div class="value"><h3>חדשנות</h3><p>סדנה מודרנית עם אולם תצוגה, אזור המתנה, דיינו ומתקנים מתקדמים.</p></div>
+      <div class="value"><h3>מצוינות</h3><p>התאמת הציוד לתקציב ולצרכים של כל לקוח, עם ליווי עד שהחלק מותקן ועובד.</p></div>
+      <div class="value"><h3>חדשנות</h3><p>חנות אונליין עם חיפוש חלקים לפי רכב, נתוני יצרן לכל מוצר וייעוץ בוואטסאפ.</p></div>
     </div>
   </section>
   <section class="wrap" style="padding-bottom:clamp(64px,8vw,112px)">
     <div class="sec-head"><div><span class="eyebrow">מודל העסק</span><h2 class="display h2">ארבעה מנועי הכנסה, לקוח אחד</h2></div></div>
     <div class="steps">
-      <div class="step"><span class="n">01</span><h3>ייבוא ומכירה</h3><p>ייבוא ישיר מהיצרנים ומכירה באתר ובאולם התצוגה, עם חיפוש חלקים לפי רכב.</p></div>
-      <div class="step"><span class="n">02</span><h3>התקנה בסדנה</h3><p>כל מוצר נמכר עם אפשרות להתקנה מקצועית, כך שהלקוח מקבל פתרון מלא.</p></div>
-      <div class="step"><span class="n">03</span><h3>דיינו וכיוון</h3><p>שירות בעל ערך גבוה שמשלים את השדרוגים ומביא לקוחות חוזרים.</p></div>
+      <div class="step"><span class="n">01</span><h3>ייבוא ומכירה</h3><p>ייבוא ישיר מהיצרנים ומכירה באתר, עם חיפוש חלקים לפי רכב.</p></div>
+      <div class="step"><span class="n">02</span><h3>משלוח לכל הארץ</h3><p>מהמלאי עד הבית תוך 1–3 ימי עסקים, בלי צורך להגיע אלינו.</p></div>
+      <div class="step"><span class="n">03</span><h3>ייעוץ טכני</h3><p>ליווי בבחירה ובהתקנה, בטלפון ובוואטסאפ, שמביא לקוחות חוזרים.</p></div>
       <div class="step"><span class="n">04</span><h3>מועדון לקוחות</h3><p>עדכונים על מלאי חדש ומבצעים, וייבוא לפי דרישה לחלקים שאינם במלאי.</p></div>
     </div>
   </section>`;
 }
 
-function Dyno(){
-  return `
-  <div class="page-head"><div class="wrap">
-    <nav class="crumbs"><a href="index.html">ראשי</a><span>/</span><span>דיינו וכיוון</span></nav>
-    <span class="eyebrow">DynoJet · חולון</span>
-    <h1 class="display h1" style="margin-top:14px">דיינו וכיוון מנוע</h1>
-    <p class="lead" style="margin-top:14px">מדידת כוח אמיתית על הגלגלים, כיוון מנוע מותאם אישית ורישום נתונים לאבחון. הכל נעשה בסדנה שלנו.</p>
-  </div></div>
-  <section class="block wrap">
-    <div class="dyno-wrap">
-      <div class="chart">${dynoChart('pcp')}</div>
-      <div>
-        <h2 class="display h3" style="margin-bottom:14px">דוגמה: Golf R עם טורבו PCP IS38+</h2>
-        <p class="lead">לפני כל עבודה אנחנו מבצעים משיכת בסיס. אחרי ההתקנה והכיול חוזרים לדיינו ומשווים. אתם מקבלים את הגיליון ביד.</p>
-        <div class="figures"><div><b>430</b><span>כ״ס בשיא</span></div><div><b>560</b><span>Nm מומנט</span></div></div>
-      </div>
-    </div>
-  </section>
-  <section class="wrap" style="padding-bottom:clamp(64px,8vw,112px)">
-    <div class="two">
-      <div><span class="eyebrow">מחירון</span><h2 class="display h2" style="margin-top:12px">שירותי הדיינו</h2><p class="muted" style="margin-top:12px">מחירים להדגמה, כוללים מע״מ.</p></div>
-      <table class="pricelist"><tbody>
-        <tr><td><b>בדיקת כוח</b><br><span class="muted">3 משיכות וגיליון תוצאות</span></td><td>₪450</td></tr>
-        <tr><td><b>אבחון ורישום נתונים</b><br><span class="muted">Diagnostic Logging בכביש ועל הדיינו</span></td><td>₪350</td></tr>
-        <tr><td><b>טעינת תוכנת APR</b><br><span class="muted">כולל משיכות לפני ואחרי</span></td><td>כלול ברכישה</td></tr>
-        <tr><td><b>כיוון מותאם אישית</b><br><span class="muted">לרכבים עם שדרוגי חומרה</span></td><td>החל מ-₪2,500</td></tr>
-      </tbody></table>
-    </div>
-    <div style="margin-top:40px"><a class="btn btn-red" href="contact.html">לתיאום תור <span class="arrow">←</span></a></div>
-  </section>`;
-}
 
 function Contact(){
   return `
   <div class="page-head"><div class="wrap">
     <nav class="crumbs"><a href="index.html">ראשי</a><span>/</span><span>צור קשר</span></nav>
     <h1 class="display h1">דברו איתנו</h1>
-    <p class="lead" style="margin-top:12px">שאלה על התאמה לרכב, הצעת מחיר או תור לדיינו. השאירו פרטים ונחזור אליכם.</p>
+    <p class="lead" style="margin-top:12px">שאלה על התאמה לרכב, הצעת מחיר או ייבוא לפי דרישה. השאירו פרטים ונחזור אליכם.</p>
   </div></div>
   <section class="block wrap two">
     <form class="form" id="contactForm" novalidate>
       <div><label class="muted" for="cName">שם מלא</label><input id="cName" required autocomplete="name"></div>
       <div><label class="muted" for="cPhone">טלפון</label><input id="cPhone" required inputmode="tel" autocomplete="tel"></div>
       <div><label class="muted" for="cCar">רכב</label><select id="cCar"><option value="">לא נבחר</option>${state.veh?`<option selected>${esc(vehName(state.veh))}</option>`:''}${Object.keys(CARS).map(k=>`<option>${carName(k)}</option>`).join('')}<option>רכב אחר</option></select></div>
-      <div><label class="muted" for="cTopic">נושא</label><select id="cTopic"><option>הצעת מחיר למוצר</option><option>תור לדיינו</option><option>התקנה בסדנה</option><option>ייבוא לפי דרישה</option><option>אחר</option></select></div>
+      <div><label class="muted" for="cTopic">נושא</label><select id="cTopic"><option>הצעת מחיר למוצר</option><option>ייעוץ להתקנה</option><option>מעקב משלוח</option><option>ייבוא לפי דרישה</option><option>אחר</option></select></div>
       <div class="full"><label class="muted" for="cMsg">הודעה</label><textarea id="cMsg" rows="5"></textarea></div>
       <div class="full"><div class="err" id="cErr" role="alert"></div><button class="btn btn-red" type="submit">שליחת פנייה</button></div>
       <div class="full" id="cDone" role="status"></div>
     </form>
     <div class="contact-card">
-      <div><b>כתובת</b><span>החורטים 6, חולון</span></div>
       <div><b>טלפון</b><a href="tel:036884836" class="mono ltr">03-6884836</a></div>
       <div><b>פייסבוק</b><a href="https://www.facebook.com/PitStopMotorsport" class="ltr">PitStopMotorsport</a></div>
       <div><b>אתר</b><span class="ltr">pitstop.co.il</span></div>
@@ -662,7 +628,6 @@ function render(){
   else if (PAGE==='category' && CATS[document.body.dataset.cat]){ state.cat=document.body.dataset.cat; view=Products(); navKey='products'; }
   else if (PAGE==='product' && byId(document.body.dataset.id)){ view=ProductPage(byId(document.body.dataset.id)); navKey='products'; }
   else if (PAGE==='about'){ view=About(); navKey='about'; }
-  else if (PAGE==='dyno'){ view=Dyno(); navKey='dyno'; }
   else if (PAGE==='contact'){ view=Contact(); navKey='contact'; }
   else { view=Home(); }
   app.innerHTML = view;
@@ -679,9 +644,9 @@ function renderCart(){
   const items = $('#cartItems'), foot = $('#cartFoot');
   if (!cart.length){ items.innerHTML = `<div class="empty" style="margin-top:12px">הסל ריק כרגע.<br><a class="link-arrow" href="products.html" data-close style="display:inline-block;margin-top:12px">למוצרים</a></div>`; foot.innerHTML=''; return; }
   let total=0;
-  items.innerHTML = cart.map((i,idx)=>{ const p=byId(i.id); const line=(p.price+(i.install?p.installPrice:0))*i.qty; total+=line;
+  items.innerHTML = cart.map((i,idx)=>{ const p=byId(i.id); const line=p.price*i.qty; total+=line;
     return `<div class="ci"><div class="shot">${art(p.art)}</div><div>
-      <h4>${bd(p.name)}</h4><small>${carName(i.car)}</small>${i.install&&p.installPrice?`<small>+ התקנה בסדנה (${ils(p.installPrice)})</small>`:''}
+      <h4>${bd(p.name)}</h4><small>${carName(i.car)}</small>
       <div class="row"><span class="mono">${i.qty} × ${ils(p.price)}</span><button class="rm" type="button" data-rm="${idx}">הסרה</button></div></div></div>`; }).join('');
   foot.innerHTML = `<div class="tot"><span>סה״כ כולל מע״מ</span><span class="price">${ils(total)}</span></div>
     <span class="muted" style="font-size:13px">${total>=500?'ההזמנה זכאית למשלוח חינם.':'משלוח חינם מעל ₪500'}</span>
@@ -754,7 +719,7 @@ document.addEventListener('click', e=>{
   if ('close' in t.dataset) closeCart();
   if ('lead' in t.dataset) openLead();
   if ('leadClose' in t.dataset) $('#leadDlg').close();
-  if (t.id==='checkout'){ $('#coMsg').innerHTML='<div class="note">זהו אתר הדגמה, ולכן התשלום אינו פעיל וההזמנה לא נשלחה. להזמנה אמיתית התקשרו לסדנה: <span class="mono ltr">03-6884836</span></div>'; }
+  if (t.id==='checkout'){ $('#coMsg').innerHTML='<div class="note">זהו אתר הדגמה, ולכן התשלום אינו פעיל וההזמנה לא נשלחה. להזמנה אמיתית התקשרו אלינו: <span class="mono ltr">03-6884836</span></div>'; }
 });
 $('#cartBtn').addEventListener('click', ()=>{ renderCart(); openCart(); });
 $('#closeCart').addEventListener('click', closeCart);
@@ -788,8 +753,7 @@ document.addEventListener('submit', e=>{
   }
   if (f.id==='buy'){
     const car=$('#fitSel').value; if (!car){ $('#fitErr').textContent='בחרו רכב כדי לוודא שהחלק מתאים.'; $('#fitSel').focus(); return; }
-    const p=byId(f.dataset.id); const qty=Math.max(1,Math.min(9,parseInt($('#qtyIn').value)||1)); const inst=$('#instSel').checked;
-    const ex=cart.find(i=>i.id===p.id&&i.car===car&&i.install===inst); if (ex) ex.qty=Math.min(9,ex.qty+qty); else cart.push({id:p.id,car,qty,install:inst});
+    const p=byId(f.dataset.id); const qty=Math.max(1,Math.min(9,parseInt($('#qtyIn').value)||1));     const ex=cart.find(i=>i.id===p.id&&i.car===car); if (ex) ex.qty=Math.min(9,ex.qty+qty); else cart.push({id:p.id,car,qty});
     save(); renderCart(); openCart();
   }
   if (f.id==='leadForm') submitLead(f);
