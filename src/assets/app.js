@@ -453,9 +453,12 @@ function ProductPage(p){
             <select class="sel" id="fitSel"><option value="">בחרו את הרכב שלכם</option>${p.fit.map(k=>`<option value="${k}" ${preset===k?'selected':''}>${carName(k)}</option>`).join('')}</select>
             <div class="err" id="fitErr" role="alert"></div></div>
           <label class="check"><input type="checkbox" id="instSel" ${p.installPrice===0?'checked disabled':''}><span>${p.installPrice===0?'התקנה וכיוון בסדנה כלולים במחיר':`הוספת התקנה בסדנה (<span class="mono">${ils(p.installPrice)}</span>, ${p.install})`}</span></label>
-          <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+          <div class="buy-row">
             <div class="field"><label for="qtyIn">כמות</label><div class="qty"><button type="button" data-q="-1" aria-label="הפחתה">−</button><input id="qtyIn" value="1" inputmode="numeric" aria-label="כמות"><button type="button" data-q="1" aria-label="הוספה">+</button></div></div>
-            <button class="btn btn-red" type="submit" style="flex:1;justify-content:center">הוספה לסל</button>
+            <div class="buy-btns">
+              <button class="btn btn-red" type="submit">הוספה לסל</button>
+              <button class="btn btn-ghost" type="button" data-lead>לפרטים והזמנה</button>
+            </div>
           </div>
         </form>
         <ul class="facts"><li>אחריות: ${p.warranty}</li><li>זמן התקנה משוער: ${p.install}</li><li>משלוח חינם בהזמנה מעל ₪500, או איסוף מהסדנה</li></ul>
@@ -687,6 +690,53 @@ function renderCart(){
 function openCart(){ $('#drawer').classList.add('open'); $('#scrim').classList.add('open'); $('#drawer').setAttribute('aria-hidden','false'); setTimeout(()=>$('#closeCart').focus(),50); }
 function closeCart(){ $('#drawer').classList.remove('open'); $('#scrim').classList.remove('open'); $('#drawer').setAttribute('aria-hidden','true'); }
 
+/* ---------- leads ("לפרטים והזמנה") ---------- */
+// Web-app URL of the Google Apps Script in scripts/lead-notify.gs (see docs/leads-setup.md).
+// It emails + WhatsApps the admin and logs the lead to a Google Sheet. Empty = form works, nothing is sent.
+const LEAD_ENDPOINT = '';
+function leadCar(){
+  if (state.veh) return vehName(state.veh);
+  const k = $('#fitSel') && $('#fitSel').value; return k ? carName(k).replace(/<[^>]+>/g,'') : '';
+}
+function leadForm(p){
+  return `<form class="form lead-form" id="leadForm" data-id="${p.id}" novalidate>
+    <div class="lead-prod"><div class="shot">${art(p.art)}</div><div><b>${bd(p.name)}</b><small><span class="mono ltr">${p.sku}</span> · ${ils(p.price)}</small></div></div>
+    <div class="field"><label for="lName">שם מלא</label><input id="lName" name="name" autocomplete="name" required></div>
+    <div class="field"><label for="lPhone">נייד</label><input id="lPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="050-0000000" required></div>
+    <div class="field"><label for="lEmail">אימייל</label><input id="lEmail" name="email" type="email" autocomplete="email" dir="ltr" required></div>
+    <div class="field"><label for="lCar">סוג הרכב</label><input id="lCar" name="car" dir="auto" value="${esc(leadCar())}" placeholder="יצרן, דגם ומנוע" required></div>
+    <div class="field"><label for="lProd">פרטי המוצר</label><input id="lProd" name="product" dir="auto" value="${esc(`${p.name.includes(p.brand)?"":p.brand+" "}${p.name} (${p.sku}), ${ils(p.price)}`)}" readonly></div>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="err" id="lErr" role="alert"></div>
+    <button class="btn btn-red" type="submit">שליחת פרטים</button>
+  </form>`;
+}
+function openLead(){
+  const p = byId($('#buy').dataset.id), d = $('#leadDlg');
+  $('#leadBody').innerHTML = leadForm(p);
+  d.showModal(); setTimeout(()=>$('#lName').focus(), 50);
+}
+async function submitLead(f){
+  const v = n => f.elements[n].value.trim(), err = $('#lErr');
+  const phone = v('phone').replace(/[^\d+]/g,'').replace(/^\+972/,'0');
+  const bad = !v('name') ? ['lName','נא למלא שם מלא'] : !/^05\d{8}$/.test(phone) ? ['lPhone','נא למלא מספר נייד תקין'] : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email')) ? ['lEmail','נא למלא כתובת אימייל תקינה'] : !v('car') ? ['lCar','נא למלא את סוג הרכב'] : null;
+  if (bad){ err.textContent = bad[1]; $('#'+bad[0]).focus(); return; }
+  err.textContent = '';
+  if (v('website')) return; // bot filled the honeypot
+  const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'שולח…';
+  const p = byId(f.dataset.id);
+  const lead = {name:v('name'), phone, email:v('email'), car:v('car'), product:v('product'), productId:p.id, page:location.href};
+  try {
+    // text/plain + no-cors: a "simple" request, so Apps Script needs no CORS preflight
+    if (LEAD_ENDPOINT) await fetch(LEAD_ENDPOINT, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(lead)});
+    else console.warn('LEAD_ENDPOINT is empty: lead not sent', lead);
+    $('#leadBody').innerHTML = `<div class="lead-done" role="status"><span class="tick" aria-hidden="true">✓</span><p>פרטיך נקלטו ונציג יחזור אליך בהקדם</p><button class="btn btn-red" type="button" data-lead-close>סגירה</button></div>`;
+  } catch(e){
+    btn.disabled = false; btn.textContent = 'שליחת פרטים';
+    err.innerHTML = 'השליחה נכשלה. נסו שוב או התקשרו: <span class="mono ltr">03-6884836</span>';
+  }
+}
+
 /* ---------- events ---------- */
 document.addEventListener('click', e=>{
   const t = e.target.closest('button, a'); if (!t) return;
@@ -702,6 +752,8 @@ document.addEventListener('click', e=>{
   if (t.dataset.q){ const i=$('#qtyIn'); i.value=Math.max(1,Math.min(9,(parseInt(i.value)||1)+parseInt(t.dataset.q))); }
   if (t.dataset.rm!==undefined){ cart.splice(+t.dataset.rm,1); save(); renderCart(); }
   if ('close' in t.dataset) closeCart();
+  if ('lead' in t.dataset) openLead();
+  if ('leadClose' in t.dataset) $('#leadDlg').close();
   if (t.id==='checkout'){ $('#coMsg').innerHTML='<div class="note">זהו אתר הדגמה, ולכן התשלום אינו פעיל וההזמנה לא נשלחה. להזמנה אמיתית התקשרו לסדנה: <span class="mono ltr">03-6884836</span></div>'; }
 });
 $('#cartBtn').addEventListener('click', ()=>{ renderCart(); openCart(); });
@@ -740,6 +792,7 @@ document.addEventListener('submit', e=>{
     const ex=cart.find(i=>i.id===p.id&&i.car===car&&i.install===inst); if (ex) ex.qty=Math.min(9,ex.qty+qty); else cart.push({id:p.id,car,qty,install:inst});
     save(); renderCart(); openCart();
   }
+  if (f.id==='leadForm') submitLead(f);
   if (f.id==='contactForm'){
     if (!$('#cName').value.trim() || !$('#cPhone').value.trim()){ $('#cErr').textContent='נא למלא שם וטלפון כדי שנוכל לחזור אליכם.'; return; }
     $('#cErr').textContent='';

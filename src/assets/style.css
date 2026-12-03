@@ -362,6 +362,28 @@ footer.site{border-top:1px solid var(--line);background:var(--surface);margin-to
 .ci .rm{background:none;border:0;color:var(--mute);cursor:pointer;font-size:12px;text-decoration:underline}
 .drawer footer{padding:20px 24px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
 .drawer footer .tot{display:flex;justify-content:space-between;align-items:baseline}
+/* product page: add-to-cart + lead buttons share one row, half width each */
+.buy-row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.buy-btns{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.buy-btns .btn{justify-content:center;padding-inline:12px;white-space:nowrap}
+/* lead dialog ("לפרטים והזמנה") */
+.lead{width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);padding:0;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.lead::backdrop{background:rgba(0,0,0,.6)}
+.lead > header{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line)}
+.lead > header h2{font-family:var(--f-display);font-size:24px;line-height:1;margin:0}
+.lead .x{background:none;border:0;font-size:18px;cursor:pointer;color:var(--mute);padding:6px}
+.form.lead-form{grid-template-columns:1fr;gap:12px;padding:20px 22px 22px}
+.lead-form input[readonly]{background:var(--surface-2);color:var(--ink-2)}
+.lead-form .field label{margin-bottom:4px}
+.lead-form .btn{justify-content:center}
+.lead-prod{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2)}
+.lead-prod .shot{width:64px;flex:none;color:var(--mute)}
+.lead-prod b{display:block;line-height:1.3}.lead-prod small{color:var(--mute);font-size:13px}
+.lead .hp{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;opacity:0}
+.lead-done{padding:36px 24px 28px;text-align:center;display:grid;gap:16px;justify-items:center}
+.lead-done .tick{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;font-size:28px;font-weight:800}
+.lead-done p{margin:0;font-size:19px;font-weight:700}
+@media (max-width:560px){.buy-row .field{flex-basis:100%}.buy-btns .btn{font-size:15px;padding:13px 8px}}
 .note{font-size:13px;color:var(--mute);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
 .note.ok{border-color:rgba(47,191,99,.5);color:var(--ink)}
 
