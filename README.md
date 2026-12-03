@@ -60,5 +60,3 @@ On a free GitHub plan, the repository has to be public for Pages to work. To use
 
 ## Vehicle search (KW list)
 `src/assets/vehicles.json` holds the full KW vehicle-selector list (189 makes, 3,467 models, 32,595 engines; pulled 2026-12-02 from store.kwautomotive.de). The site fetches it only when someone opens the "What are you driving?" search. Engines with a third field carry a `CARS` key from `data.js`, which links them to products; every other engine shows the "import on demand" message. To refresh, re-run the pull and keep the mapping rules (model + kW) for the 10 product-fit keys.
-
-<!-- deploy trigger test: 2026-12-02T14:13Z -->
