@@ -288,9 +288,9 @@ function finder(){
         <select id="fMake" aria-label="יצרן">${makeOptions(mk)}</select>
         <select id="fModel" aria-label="דגם" ${mk?'':'disabled'}>${modelOptions(mk, md)}</select>
         <select id="fEngine" aria-label="מנוע" ${md?'':'disabled'}>${engineOptions(mk, md, v?v.id:'')}</select>
+        <button class="f-btn" type="submit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="9" r="2" fill="currentColor"/><circle cx="12" cy="15" r="2" fill="currentColor"/><circle cx="19" cy="8" r="2" fill="currentColor"/></svg>סינון</button>
       </div>
       <div class="acts">
-        <button class="f-btn" type="submit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="9" r="2" fill="currentColor"/><circle cx="12" cy="15" r="2" fill="currentColor"/><circle cx="19" cy="8" r="2" fill="currentColor"/></svg>סינון</button>
         ${v?'<button class="f-clear" type="button" data-clearcar>ניקוי רכב</button>':''}
         <span class="f-err" id="fErr" role="alert" aria-live="polite"></span>
       </div>

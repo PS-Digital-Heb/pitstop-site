@@ -129,11 +129,12 @@ header.site{position:sticky;top:0;z-index:40;background:var(--header-bg);backdro
 .finder .label b{display:block;font:800 clamp(26px,2.6vw,36px)/1.05 var(--f-display)}
 .finder .label span{display:block;margin-top:8px;font-size:14px;opacity:.88}
 .finder .cap{display:block;font-size:14px;font-weight:600;margin-bottom:8px;opacity:.92}
-.finder .selects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.finder .selects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px}
 .finder select{width:100%;appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2316181c' stroke-width='2'/%3E%3C/svg%3E") no-repeat left 14px center;color:#16181c;border:2px solid transparent;border-radius:var(--radius);padding:13px 14px 13px 36px;font-size:16px;font-weight:600;cursor:pointer;min-height:50px;text-overflow:ellipsis}
 .finder select:focus-visible{outline:none;border-color:#16181c;box-shadow:0 0 0 3px rgba(255,255,255,.6)}
 .finder select:disabled{background-color:#ececea;color:#6f747c;cursor:not-allowed}
 .finder .acts{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.finder .acts:not(:has(.f-clear)):has(.f-err:empty){display:none}
 .f-btn{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#16181c;border:0;border-radius:var(--radius);padding:10px 20px;font-size:15px;font-weight:800;cursor:pointer;transition:transform .2s,box-shadow .2s}
 .f-btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.25)}
 .f-clear{background:none;border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:var(--radius);padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer}
@@ -729,3 +730,7 @@ footer.site.on-dark .foot-bottom{border-top-color:var(--line)}
 .finder-band .finder{background:none;box-shadow:none;border-radius:0;margin-top:0;padding-inline:0}
 .finder-band .finder::after{display:none}
 .finder-band.catalog-finder{padding-top:0;margin-top:28px}
+
+/* filter button sits in the selects row and matches the fields */
+.finder .selects .f-btn{clip-path:none;border:2px solid transparent;border-radius:var(--radius);min-height:50px;padding:13px 22px;justify-content:center;font-size:16px}
+.finder .selects .f-btn:focus-visible{outline:none;border-color:#16181c;box-shadow:0 0 0 3px rgba(255,255,255,.6)}
