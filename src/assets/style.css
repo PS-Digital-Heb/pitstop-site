@@ -665,9 +665,9 @@ fieldset legend{font-weight:800;font-size:15px;padding-inline:6px}
   --red:#e5241b;
   --red-hi:#c81d15;
   --red-soft:rgba(229,36,27,.10);
-  --radius:3px;
+  --radius:6px;
 }
-:root[data-theme="dark"],.on-dark,.chart{--bg:#0a0a0b;--surface:#16161a;--surface-2:#1d1d22;--line:rgba(255,255,255,.10);--red:#e5241b;--radius:3px;--header-bg:rgba(10,10,11,.92)}
+:root[data-theme="dark"],.on-dark,.chart{--bg:#0a0a0b;--surface:#16161a;--surface-2:#1d1d22;--line:rgba(255,255,255,.10);--red:#e5241b;--radius:6px;--header-bg:rgba(10,10,11,.92)}
 /* dark bands keep the light-on-dark logo */
 .on-dark .logo-for-light{display:none}
 .on-dark .logo-for-dark{display:block}
