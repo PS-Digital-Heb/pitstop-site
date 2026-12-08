@@ -651,7 +651,8 @@ fieldset legend{font-weight:800;font-size:15px;padding-inline:6px}
   --f-display:'Saira Condensed','Rubik','Arial Hebrew',Arial,sans-serif;
   --f-semi:'Saira Semi Condensed','Rubik','Assistant',Arial,sans-serif;
   --f-body:'Saira','Assistant','Arial Hebrew',Arial,sans-serif;
-  --chamfer:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  /* house rule: every box uses the search-bar corner (var(--radius), no cut corners) */
+  --chamfer:none;
 }
 :root:not([data-theme="dark"]){
   --bg:#f5f5f6;
@@ -686,7 +687,7 @@ footer.site.on-dark{background:#000;border-top:0}
 .story .eyebrow::after{width:24px;height:2px}
 .price,.hero-meta b,.figures b,.bignum,.step .n,.cat-num{font-family:var(--f-display);font-style:italic}
 
-/* buttons: chamfered corners */
+/* buttons: same corners as the search-bar fields */
 .btn,.f-btn,.f-clear,.card-cta{clip-path:var(--chamfer);border-radius:var(--radius);font-family:var(--f-semi);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
 .btn{font-size:15px}
 .btn-ghost{border-color:transparent;box-shadow:inset 0 0 0 1.5px var(--line-strong)}
@@ -701,12 +702,12 @@ footer.site.on-dark{background:#000;border-top:0}
 .nav-links a{font-family:var(--f-semi);font-weight:600;letter-spacing:.04em;color:var(--mute);border-radius:0}
 .nav-links a:hover{background:none;color:var(--ink)}
 .nav-links a.active{color:var(--ink)}
-.car-pill{border-radius:0;clip-path:var(--chamfer)}
+.car-pill,.icon-btn{border-radius:var(--radius);clip-path:none;border-width:2px}
 .logo .tagline{font-family:var(--f-semi);letter-spacing:.28em}
 
 /* square cards, red-edge hover */
 .promo,.cat,.card,.step,.chart,.figures div,.panel,.tabs,.tab,.badge,.gain,.promo .tag,.chip,.seg,.seg button,.fl button,.icon-btn,.finder select,input,textarea,select{border-radius:var(--radius)}
-.promo .tag,.badge{clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);font-family:var(--f-semi);letter-spacing:.06em}
+.promo .tag,.badge{clip-path:none;font-family:var(--f-semi);letter-spacing:.06em}
 .cat-num{opacity:1;color:var(--red);font-size:16px;top:20px;inset-inline-end:22px;letter-spacing:.02em}
 .cat-all .cat-num{color:#fff;opacity:.8}
 .step .n{opacity:1;font-size:18px;letter-spacing:.02em}
