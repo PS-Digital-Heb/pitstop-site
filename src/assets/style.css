@@ -529,6 +529,21 @@ fieldset legend{font-weight:800;font-size:15px;padding-inline:6px}
 .pill.complete{background:rgba(47,191,99,.16);color:#17803d}
 :root[data-theme="dark"] .pill.pending{color:#ffb547}
 :root[data-theme="dark"] .pill.complete{color:#56d987}
+.pill.ordered{background:rgba(60,130,240,.16);color:#1f5fbf}
+:root[data-theme="dark"] .pill.ordered{color:#7fb0ff}
+/* "הזמן מהיצרן": one card per supplier inside an open order */
+.span-all{grid-column:1/-1}
+.supbox h4{margin:16px 0 4px}
+.supgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.supcard{display:flex;flex-direction:column;gap:10px;background:var(--surface-2);border:1px solid var(--line);border-inline-start:4px solid #e0a020;border-radius:var(--radius);padding:14px 16px;min-width:0}
+.supcard.done{border-inline-start-color:#3c82f0}
+.supcard header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.supcard ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.supcard li small{display:block;overflow-wrap:anywhere}
+.supcard .atools{display:flex;gap:8px;flex-wrap:wrap}
+.supdone{display:flex;gap:8px;flex-wrap:wrap}
+.supdone .inp{flex:1;min-width:150px}
+.supset{margin:0 0 18px;min-width:0}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
@@ -606,7 +621,7 @@ fieldset legend{font-weight:800;font-size:15px;padding-inline:6px}
   .co-sum{position:static;order:-1}
   .fgrid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .orow-t{grid-template-columns:1fr 1fr;row-gap:2px}
+  .orow-t{grid-template-columns:1fr 1fr;row-gap:2px;flex-basis:100%}
   .orow-d{grid-template-columns:1fr}
   .prow{grid-template-columns:56px minmax(0,1fr) auto}
   .prow .pact{grid-column:1/-1;justify-content:flex-start}

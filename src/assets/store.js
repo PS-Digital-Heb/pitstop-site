@@ -7,6 +7,8 @@
      products   {...product fields from data.js, order}      pitstop-db.products
      categories {name, icon, order}  (doc id = category key) pitstop-db.cats
      orders     {number, createdMs, status, customer, items, totals, payment}  pitstop-orders
+     settings/suppliers {shop:{name,phone,email,address}, list:{BRAND:{name,email,url,account,dropship}}}  pitstop-suppliers
+                (admin-only: who to order each brand from; orders keep per-brand progress in supplierOrders:{BRAND:{ms,ref}})
      leads      {name, phone, email, car, product, productId, page, createdMs, status}  pitstop-leads
                 ("לפרטים והזמנה" form; the doc id goes into the WhatsApp/email link admin.html#lead=<id>)
    data.js stays the seed: until the admin saves anything, the catalogue is data.js as shipped.
@@ -16,7 +18,7 @@ const Store = (() => {
   const mode = CFG ? 'firebase' : 'local';
   const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
   const LOCAL_ADMIN = {user:'avi', pass:'1234'};   // demo mode only: data never leaves this browser
-  const K = {db:'pitstop-db', orders:'pitstop-orders', leads:'pitstop-leads', cache:'pitstop-catalog-cache', admin:'pitstop-admin'};
+  const K = {db:'pitstop-db', orders:'pitstop-orders', leads:'pitstop-leads', suppliers:'pitstop-suppliers', cache:'pitstop-catalog-cache', admin:'pitstop-admin'};
 
   const ls = {
     get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
@@ -102,9 +104,28 @@ const Store = (() => {
     if (mode === 'local'){ const all = ls.get(K.orders, []); const o = all.find(x => x.id === id); if (o) Object.assign(o, patch); ls.set(K.orders, all); return; }
     const f = await firebase(); await f.db.collection('orders').doc(id).update(patch);
   }
+  // Partial update (supplier-order progress, status). Plain maps only: Firestore has no arrays inside arrays.
+  async function updateOrder(id, patch){
+    patch = clone(patch);
+    if (mode === 'local'){ const all = ls.get(K.orders, []); const o = all.find(x => x.id === id); if (o) Object.assign(o, patch); ls.set(K.orders, all); return; }
+    const f = await firebase(); await f.db.collection('orders').doc(id).update(patch);
+  }
   async function deleteOrder(id){
     if (mode === 'local'){ ls.set(K.orders, ls.get(K.orders, []).filter(o => o.id !== id)); return; }
     const f = await firebase(); await f.db.collection('orders').doc(id).delete();
+  }
+
+  /* ----- suppliers (where each brand is ordered from) ----- */
+  // Returns the saved settings or null. Firebase: settings/suppliers (admin-only); local: this browser.
+  async function loadSuppliers(){
+    if (mode === 'local') return ls.get(K.suppliers, null);
+    const f = await firebase(); const d = await f.db.collection('settings').doc('suppliers').get();
+    return d.exists ? d.data() : null;
+  }
+  async function saveSuppliers(cfg){
+    cfg = clone(cfg);
+    if (mode === 'local'){ ls.set(K.suppliers, cfg); return; }
+    const f = await firebase(); await f.db.collection('settings').doc('suppliers').set(cfg);
   }
 
   /* ----- leads ("לפרטים והזמנה") ----- */
@@ -149,5 +170,5 @@ const Store = (() => {
   }
   async function logout(){ if (mode === 'local') ls.del(K.admin); else { const f = await withAuth(); await f.auth.signOut(); } }
 
-  return {mode, demoLogin: mode === 'local' ? LOCAL_ADMIN : null, loadCatalog, cachedCatalog, saveCatalog, placeOrder, listOrders, setOrderStatus, deleteOrder, addLead, listLeads, setLeadStatus, deleteLead, currentAdmin, login, logout};
+  return {mode, demoLogin: mode === 'local' ? LOCAL_ADMIN : null, loadCatalog, cachedCatalog, saveCatalog, placeOrder, listOrders, setOrderStatus, updateOrder, deleteOrder, loadSuppliers, saveSuppliers, addLead, listLeads, setLeadStatus, deleteLead, currentAdmin, login, logout};
 })();

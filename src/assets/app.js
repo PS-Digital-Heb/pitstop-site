@@ -744,8 +744,8 @@ document.addEventListener('input', e=>{
 });
 
 /* ---------- admin dashboard ---------- */
-const adm = {who:null, tab:'orders', orders:[], ofilter:'all', leads:[], lfilter:'pending', focus:null, open:{}, q:'', pcat:'all', edit:null, editCat:null, busy:false, msg:''};
-const STATUS = {pending:'ממתינה', complete:'הושלמה'};
+const adm = {who:null, tab:'orders', orders:[], sup:null, supErr:'', ofilter:'all', leads:[], lfilter:'pending', focus:null, open:{}, q:'', pcat:'all', edit:null, editCat:null, busy:false, msg:''};
+const STATUS = {pending:'ממתינה להזמנה מהיצרן', ordered:'הוזמנה מהיצרן', complete:'הושלמה'};
 const LSTATUS = {pending:'ממתין', complete:'הושלם'};
 const BADGES = ['', 'רב מכר', 'מבצע', 'חדש'];
 const slug = s => String(s||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48);
@@ -766,7 +766,7 @@ async function adminBoot(){
 async function adminLoad(){
   // First admin visit on a fresh backend: copy the data.js catalogue in, so every existing product and category is kept.
   if (Store.mode==='firebase'){ try { if (!(await Store.loadCatalog())) await Store.saveCatalog(catalogNow()); } catch(e){ adm.msg='לא הצלחנו לסנכרן את הקטלוג: '+(e.message||e); return; } }
-  const [o, l] = await Promise.allSettled([Store.listOrders(), Store.listLeads()]);
+  const [o, l] = await Promise.allSettled([Store.listOrders(), Store.listLeads(), supLoad()]);
   const fails=[];
   if (o.status==='fulfilled') adm.orders=o.value; else fails.push('הזמנות: '+(o.reason?.message||o.reason));
   if (l.status==='fulfilled') adm.leads=l.value; else fails.push('פניות: '+(l.reason?.message||l.reason));
@@ -796,7 +796,7 @@ function adminLogin(){
 }
 function adminDash(){
   const pend=adm.orders.filter(o=>o.status==='pending').length, lpend=adm.leads.filter(l=>l.status==='pending').length;
-  const tabs=[['orders',`הזמנות${pend?` <span class="count-dot">${pend}</span>`:''}`],['leads',`פניות${lpend?` <span class="count-dot">${lpend}</span>`:''}`],['products',`מוצרים <small>${P.length}</small>`],['cats',`קטגוריות <small>${Object.keys(CATS).length}</small>`]];
+  const tabs=[['orders',`הזמנות${pend?` <span class="count-dot">${pend}</span>`:''}`],['leads',`פניות${lpend?` <span class="count-dot">${lpend}</span>`:''}`],['products',`מוצרים <small>${P.length}</small>`],['cats',`קטגוריות <small>${Object.keys(CATS).length}</small>`],['suppliers','ספקים']];
   return `
   <div class="admin-top">
     <div><span class="eyebrow">לוח ניהול</span><h1 class="display h2" style="margin:8px 0 0">פיטסטופ</h1></div>
@@ -804,17 +804,17 @@ function adminDash(){
   </div>
   <div class="seg admin-tabs" role="tablist">${tabs.map(([k,v])=>`<button type="button" role="tab" data-atab="${k}" aria-pressed="${adm.tab===k}">${v}</button>`).join('')}</div>
   ${adm.msg?`<div class="note" style="margin-top:16px">${esc(adm.msg)}</div>`:''}
-  <div class="admin-body">${adm.tab==='orders'?adminOrders():adm.tab==='leads'?adminLeads():adm.tab==='products'?(adm.edit?productForm():adminProducts()):adminCats()}</div>`;
+  <div class="admin-body">${adm.tab==='orders'?adminOrders():adm.tab==='leads'?adminLeads():adm.tab==='products'?(adm.edit?productForm():adminProducts()):adm.tab==='suppliers'?adminSuppliers():adminCats()}</div>`;
 }
 
 function adminOrders(){
   const all=adm.orders, list=all.filter(o=>adm.ofilter==='all'||o.status===adm.ofilter);
-  const done=all.filter(o=>o.status==='complete');
+  const cnt=st=>all.filter(o=>o.status===st).length;
   const stat=(n,l)=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`;
   return `
-  <div class="stats">${stat(all.length,'הזמנות')}${stat(all.length-done.length,'ממתינות לאישור')}${stat(done.length,'הושלמו')}${stat(ils(all.reduce((s,o)=>s+(o.total||0),0)),'סה״כ מכירות')}</div>
+  <div class="stats">${stat(cnt('pending'),'ממתינות להזמנה מהיצרן')}${stat(cnt('ordered'),'הוזמנו מהיצרן')}${stat(cnt('complete'),'הושלמו')}${stat(ils(all.reduce((s,o)=>s+(o.total||0),0)),'סה״כ מכירות')}</div>
   <div class="toolbar" style="margin-top:20px">
-    <div class="seg" role="group" aria-label="סינון סטטוס">${[['all','הכל'],['pending','ממתינות'],['complete','הושלמו']].map(([k,v])=>`<button type="button" data-ofilter="${k}" aria-pressed="${adm.ofilter===k}">${v}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="סינון סטטוס">${[['all','הכל'],['pending','להזמנה'],['ordered','הוזמנו'],['complete','הושלמו']].map(([k,v])=>`<button type="button" data-ofilter="${k}" aria-pressed="${adm.ofilter===k}">${v}</button>`).join('')}</div>
     <button class="btn btn-ghost btn-sm" type="button" data-adm="reload">רענון</button>
   </div>
   ${list.length?`<div class="olist">${list.map(orderRow).join('')}</div>`:`<div class="empty">${all.length?'אין הזמנות בסינון הזה.':'עדיין אין הזמנות. הזמנה חדשה תופיע כאן אחרי תשלום בקופה.'}</div>`}`;
@@ -828,9 +828,12 @@ function orderRow(o){
         <span>${esc(c.name)}</span><span class="muted">${n} פריטים</span><span class="mono">${ils(o.total||0)}</span>
       </button>
       <span class="pill ${o.status}">${STATUS[o.status]||esc(o.status)}</span>
-      ${o.status==='pending'?`<button class="btn btn-red btn-sm" type="button" data-approve="${esc(o.id)}">אישור הזמנה</button>`:`<span class="muted small">${o.completedMs?`אושרה ${fmtDate(o.completedMs)}`:''}</span>`}
+      ${o.status==='pending'?`<button class="btn btn-red btn-sm" type="button" data-supgo="${esc(o.id)}">הזמן מהיצרן</button>`
+        :o.status==='ordered'?`<button class="btn btn-ghost btn-sm" type="button" data-approve="${esc(o.id)}">סימון כהושלמה</button>`
+        :`<span class="muted small">${o.completedMs?`הושלמה ${fmtDate(o.completedMs)}`:''}</span>`}
     </div>
-    ${open?`<div class="orow-d">
+    ${open?`<div class="orow-d" id="od-${esc(o.id)}">
+      ${o.status!=='complete'?supPanel(o):''}
       <div><h4>פריטים</h4><ul class="co-lines">${(o.items||[]).map(i=>`<li><div><b>${esc(i.name)}</b><small>${esc(i.brand)} · <span class="mono ltr">${esc(i.sku)}</span></small>${i.carLabel?`<small>${esc(i.carLabel)}</small>`:''}<small>${i.qty} × ${ils(i.price)}${i.install?` + התקנה ${ils(i.installPrice)}`:''}</small></div><span class="mono">${ils(i.line)}</span></li>`).join('')}</ul>
         <div class="co-tot"><span>משלוח</span><span class="mono">${o.shipping?ils(o.shipping):'חינם'}</span></div><div class="co-tot big"><span>סה״כ</span><span class="price">${ils(o.total||0)}</span></div></div>
       <div><h4>לקוח</h4><table class="spec"><tbody>
@@ -841,6 +844,102 @@ function orderRow(o){
         <button class="btn btn-ghost btn-sm" type="button" data-odel="${esc(o.id)}" style="margin-top:14px">מחיקת הזמנה</button></div>
     </div>`:''}
   </div>`;
+}
+
+/* ---------- ordering from the manufacturer ("הזמן מהיצרן") ----------
+   Pit-Stop keeps no stock: every paid order is ordered from the brand's supplier. Each order groups its items by brand;
+   per brand the admin opens a ready email / copies the order text / opens the supplier's site, then marks it ordered.
+   Progress lives on the order as supplierOrders:{BRAND:{ms,ref}}; once every brand is ordered the status becomes 'ordered'.
+   Supplier contacts are edited in the "ספקים" tab and saved via Store.saveSuppliers. Nothing is sent automatically. */
+const SUP_DEFAULTS = {
+  'APR':            {name:'APR', url:'https://www.goapr.com/'},
+  'KW':             {name:'KW automotive', url:'https://store.kwautomotive.de/uk/'},
+  'REMUS':          {name:'REMUS', url:'https://www.remus.eu/'},
+  'ST SUSPENSIONS': {name:'ST suspensions', url:'https://www.st-suspensions.de/'}
+};
+const supKey = b => String(b||'').trim().toUpperCase() || 'OTHER';
+const supCfg = () => adm.sup || {shop:{}, list:{}};
+const supOf = k => ({name:k, email:'', url:'', account:'', dropship:true, ...(SUP_DEFAULTS[k]||{}), ...(supCfg().list[k]||{})});
+const supBrands = () => [...new Set([...P.map(p=>supKey(p.brand)), ...Object.keys(supCfg().list)])].sort();
+const orderGroups = o => { const g={}; (o.items||[]).forEach(i=>{ (g[supKey(i.brand)] ||= []).push(i); }); return g; };
+const hasHebrew = s => /[֐-׿]/.test(s||'');
+async function supLoad(){
+  if (adm.sup) return;
+  try { adm.sup = await Store.loadSuppliers() || {shop:{}, list:{}}; adm.supErr=''; }
+  catch(e){ adm.sup = {shop:{}, list:{}}; adm.supErr = 'לא הצלחנו לטעון את פרטי הספקים: '+(e.message||e); }
+  adm.sup.shop ||= {}; adm.sup.list ||= {};
+}
+// The purchase order text for one supplier (English: the manufacturers are abroad).
+function supText(o, k){
+  const s=supOf(k), shop=supCfg().shop||{}, c=o.customer||{}, items=orderGroups(o)[k]||[];
+  const shipTo = s.dropship && o.delivery==='ship'
+    ? [c.name, c.address, c.city, 'Israel', 'Tel: '+(c.phone||'')]
+    : [shop.name||'Pit-Stop', shop.address||'', 'Israel', shop.phone?'Tel: '+shop.phone:''];
+  return {
+    subject:`Purchase order ${o.number}${shop.name?' - '+shop.name:''}`,
+    body:[`Hello ${s.name},`, '', 'Please process the following order:', '',
+      ...items.map(i=>`- ${i.qty} x ${i.sku||i.id}${i.carLabel&&!hasHebrew(i.carLabel)?` (vehicle: ${i.carLabel})`:''}`), '',
+      s.dropship && o.delivery==='ship' ? 'Please ship directly to our customer:' : 'Ship to:', ...shipTo.filter(Boolean), '',
+      `Our reference: ${o.number}`, ...(s.account?[`Our account number: ${s.account}`]:[]), '',
+      'Please confirm the order, total price and expected delivery date.', '',
+      'Thank you,', shop.name||'Pit-Stop', ...[shop.email, shop.phone].filter(Boolean)].join('\n'),
+    hebrewAddr: hasHebrew(shipTo.join(' '))
+  };
+}
+const supUrl = (s, items) => s.url ? s.url.replace('{sku}', encodeURIComponent((items[0]||{}).sku||'')) : '';
+function supPanel(o){
+  const groups=orderGroups(o), done=o.supplierOrders||{};
+  return `<div class="span-all supbox"><h4>הזמנה מהיצרן</h4>
+    <p class="muted small" style="margin:0 0 10px">לכל ספק: שולחים את ההזמנה במייל או באתר שלו, ואז מסמנים "הוזמן". כשכל הספקים סומנו, ההזמנה עוברת ל"הוזמנה מהיצרן".</p>
+    <div class="supgrid">${Object.entries(groups).map(([k,items])=>{ const s=supOf(k), d=done[k], t=supText(o,k), url=supUrl(s,items);
+      const mail = s.email ? `mailto:${encodeURIComponent(s.email)}?subject=${encodeURIComponent(t.subject)}&body=${encodeURIComponent(t.body)}` : '';
+      return `<div class="supcard ${d?'done':''}">
+        <header><b class="ltr">${esc(s.name)}</b>${d?`<span class="pill ordered">הוזמן ${fmtDate(d.ms)}</span>`:`<span class="pill pending">ממתין להזמנה</span>`}</header>
+        <ul>${items.map(i=>`<li><span class="mono ltr">${esc(i.sku||i.id)}</span> × ${i.qty}<small class="muted">${esc(i.name)}</small></li>`).join('')}</ul>
+        ${d?`${d.ref?`<div class="small">מס׳ הזמנה אצל הספק: <span class="mono ltr">${esc(d.ref)}</span></div>`:''}<button class="btn-link small" type="button" data-supundo="${esc(k)}" data-oid="${esc(o.id)}">ביטול הסימון</button>`
+        :`<div class="atools">
+          ${mail?`<a class="btn btn-red btn-sm" href="${esc(mail)}">שליחת מייל לספק</a>`:''}
+          <button class="btn btn-ghost btn-sm" type="button" data-supcopy="${esc(k)}" data-oid="${esc(o.id)}">העתקת ההזמנה</button>
+          ${url?`<a class="btn btn-ghost btn-sm" href="${esc(url)}" target="_blank" rel="noopener">לאתר הספק</a>`:''}
+        </div>
+        ${!s.email&&!url?`<div class="small muted">אין לספק מייל או אתר. <button class="btn-link small" type="button" data-atab="suppliers">הוספה בלשונית ספקים</button></div>`:''}
+        ${t.hebrewAddr?`<div class="small muted">הכתובת כתובה בעברית. לספק בחו״ל כדאי לכתוב אותה באנגלית לפני השליחה.</div>`:''}
+        <div class="supdone"><input class="inp" dir="auto" id="supref-${esc(o.id)}-${esc(slug(k))}" placeholder="מס׳ הזמנה אצל הספק (רשות)" aria-label="מספר הזמנה אצל הספק"><button class="btn btn-ghost btn-sm" type="button" data-supmark="${esc(k)}" data-oid="${esc(o.id)}">סימון כהוזמן</button></div>`}
+      </div>`; }).join('')}</div></div>`;
+}
+async function supSetDone(oid, k, info){
+  const o=adm.orders.find(x=>x.id===oid); if (!o) return;
+  const so={...(o.supplierOrders||{})}; if (info) so[k]=info; else delete so[k];
+  const all=Object.keys(orderGroups(o)).every(b=>so[b]);
+  const patch={supplierOrders:so};
+  if (o.status!=='complete'){ patch.status = all ? 'ordered' : 'pending'; patch.orderedMs = all ? Date.now() : null; }
+  try { await Store.updateOrder(oid, patch); Object.assign(o, patch); adm.msg=''; }
+  catch(err){ adm.msg='העדכון נכשל: '+(err.message||err); }
+  adminDraw();
+}
+function adminSuppliers(){
+  const shop=supCfg().shop||{}, f=(id,label,val,cls='inp',ph='')=>`<div class="field"><label for="${id}">${label}</label><input class="${cls}" id="${id}" value="${esc(val||'')}" placeholder="${esc(ph)}"></div>`;
+  return `<form class="admin-card" id="supForm">
+    <p class="muted" style="margin:0 0 16px">פרטי הספק לכל מותג. משמשים את כפתור "הזמן מהיצרן" בהזמנות: מייל מוכן לשליחה, קישור לאתר הספק ומספר הלקוח שלך אצלו. בכתובת האתר אפשר לכתוב <bdi class="mono">{sku}</bdi> כדי לפתוח ישר את המוצר.</p>
+    ${adm.supErr?`<div class="note" style="margin-bottom:14px">${esc(adm.supErr)}</div>`:''}
+    <fieldset><legend>פרטי העסק (מופיעים בהזמנה, באנגלית)</legend><div class="fgrid">
+      ${f('sh_name','שם העסק',shop.name,'inp ltr','Pit-Stop Performance')}${f('sh_email','אימייל לתשובות',shop.email,'inp ltr')}
+      ${f('sh_phone','טלפון',shop.phone,'inp ltr mono','+972 ...')}${f('sh_address','כתובת למשלוח אליך (כשהספק לא שולח ישר ללקוח)',shop.address,'inp ltr','Street, City')}
+    </div></fieldset>
+    ${supBrands().map(k=>{ const s=supOf(k), id=slug(k)||'x', n=P.filter(p=>supKey(p.brand)===k).length;
+      return `<fieldset class="supset" data-supkey="${esc(k)}"><legend><span class="ltr">${esc(k)}</span> <small class="muted">${n} מוצרים</small></legend><div class="fgrid">
+        ${f('sp_name_'+id,'שם הספק',s.name,'inp ltr')}${f('sp_email_'+id,'אימייל להזמנות',s.email,'inp ltr','orders@...')}
+        ${f('sp_url_'+id,'אתר / פורטל סוחרים',s.url,'inp ltr','https://...')}${f('sp_account_'+id,'מספר לקוח אצל הספק',s.account,'inp ltr mono')}
+      </div><label class="check" style="margin-top:12px"><input type="checkbox" id="sp_drop_${id}" ${s.dropship?'checked':''}><span>הספק שולח ישר ללקוח (אחרת: לכתובת העסק)</span></label></fieldset>`; }).join('')}
+    <div class="atools"><button class="btn btn-red" type="submit">שמירת פרטי הספקים</button></div>
+  </form>`;
+}
+function readSuppliers(){
+  const g=id=>{ const el=$('#'+id); return el?el.value.trim():''; };
+  const cfg={shop:{name:g('sh_name'), email:g('sh_email'), phone:g('sh_phone'), address:g('sh_address')}, list:{}};
+  $$('#supForm .supset').forEach(fs=>{ const k=fs.dataset.supkey, id=slug(k)||'x';
+    cfg.list[k]={name:g('sp_name_'+id)||k, email:g('sp_email_'+id), url:g('sp_url_'+id), account:g('sp_account_'+id), dropship:$('#sp_drop_'+id).checked}; });
+  return cfg;
 }
 
 function adminLeads(){
@@ -985,8 +1084,13 @@ document.addEventListener('click', async e=>{
   if (d.lfilter){ adm.lfilter=d.lfilter; adminDraw(); }
   if (d.lstatus){ t.disabled=true; try { const patch=await Store.setLeadStatus(d.lid, d.lstatus); const l=adm.leads.find(x=>x.id===d.lid); if (l) Object.assign(l, patch); adm.msg=''; } catch(err){ adm.msg='העדכון נכשל: '+(err.message||err); } adminDraw(); }
   if (d.ldel && confirm('למחוק את הפנייה לצמיתות?')){ try { await Store.deleteLead(d.ldel); adm.leads=adm.leads.filter(l=>l.id!==d.ldel); } catch(err){ adm.msg='המחיקה נכשלה: '+(err.message||err); } adminDraw(); }
+  if (d.supgo){ adm.open[d.supgo]=true; adminDraw(); const el=document.getElementById('od-'+d.supgo); if (el) el.scrollIntoView({block:'start', behavior:'smooth'}); }
+  if (d.supmark){ const el=document.getElementById(`supref-${d.oid}-${slug(d.supmark)}`); await supSetDone(d.oid, d.supmark, {ms:Date.now(), ref:el?el.value.trim():''}); }
+  if (d.supundo && confirm('לבטל את הסימון "הוזמן" לספק הזה?')) await supSetDone(d.oid, d.supundo, null);
+  if (d.supcopy){ const o=adm.orders.find(x=>x.id===d.oid), tx=o&&supText(o, d.supcopy);
+    if (tx){ const txt=`${tx.subject}\n\n${tx.body}`; try { await navigator.clipboard.writeText(txt); t.textContent='הועתק ✓'; } catch(err){ prompt('העתיקו את ההזמנה:', txt); } } }
   if (d.oopen){ adm.open[d.oopen]=!adm.open[d.oopen]; adminDraw(); }
-  if (d.approve){ t.disabled=true; try { await Store.setOrderStatus(d.approve,'complete'); const o=adm.orders.find(x=>x.id===d.approve); if (o){ o.status='complete'; o.completedMs=Date.now(); } adm.msg=''; } catch(err){ adm.msg='העדכון נכשל: '+(err.message||err); } adminDraw(); }
+  if (d.approve && confirm('לסמן שההזמנה הגיעה ללקוח והושלמה?')){ t.disabled=true; try { await Store.setOrderStatus(d.approve,'complete'); const o=adm.orders.find(x=>x.id===d.approve); if (o){ o.status='complete'; o.completedMs=Date.now(); } adm.msg=''; } catch(err){ adm.msg='העדכון נכשל: '+(err.message||err); } adminDraw(); }
   if (d.odel && confirm('למחוק את ההזמנה לצמיתות?')){ try { await Store.deleteOrder(d.odel); adm.orders=adm.orders.filter(o=>o.id!==d.odel); } catch(err){ adm.msg='המחיקה נכשלה: '+(err.message||err); } adminDraw(); }
   if (d.pedit!==undefined){ adm.edit=d.pedit||'new'; adm.msg=''; adminDraw(); window.scrollTo(0, $('#adminRoot').offsetTop-80); }
   if (d.pdel){ const p=byId(d.pdel); if (p && confirm(`למחוק את "${p.name}"?`)){ P.splice(P.indexOf(p),1); await adminSave('המוצר נמחק.'); } }
@@ -1004,6 +1108,10 @@ document.addEventListener('submit', async e=>{
   if (f.id==='loginForm'){ e.preventDefault();
     try { adm.who = await Store.login($('#lgUser').value, $('#lgPass').value); await adminLoad(); adminDraw(); }
     catch(err){ $('#lgErr').textContent = err.message; } }
+  if (f.id==='supForm'){ e.preventDefault(); const cfg=readSuppliers();
+    try { await Store.saveSuppliers(cfg); adm.sup=cfg; adm.supErr=''; adm.msg='פרטי הספקים נשמרו.'; }
+    catch(err){ adm.msg='השמירה נכשלה: '+(err.message||err); }
+    adminDraw(); window.scrollTo(0, $('#adminRoot').offsetTop-80); }
   if (f.id==='pForm'){ e.preventDefault();
     const r=readProductForm(); if (Array.isArray(r)){ $('#pfErr').textContent=r[0]; if (r[1]) $('#'+r[1]).focus(); return; }
     const i=P.findIndex(p=>p.id===r.id); if (i>=0) P[i]=r; else P.push(r);
