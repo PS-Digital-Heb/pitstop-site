@@ -665,9 +665,9 @@ fieldset legend{font-weight:800;font-size:15px;padding-inline:6px}
   --red:#e5241b;
   --red-hi:#c81d15;
   --red-soft:rgba(229,36,27,.10);
-  --radius:0px;
+  --radius:3px;
 }
-:root[data-theme="dark"],.on-dark,.chart{--bg:#0a0a0b;--surface:#16161a;--surface-2:#1d1d22;--line:rgba(255,255,255,.10);--red:#e5241b;--radius:0px;--header-bg:rgba(10,10,11,.92)}
+:root[data-theme="dark"],.on-dark,.chart{--bg:#0a0a0b;--surface:#16161a;--surface-2:#1d1d22;--line:rgba(255,255,255,.10);--red:#e5241b;--radius:3px;--header-bg:rgba(10,10,11,.92)}
 /* dark bands keep the light-on-dark logo */
 .on-dark .logo-for-light{display:none}
 .on-dark .logo-for-dark{display:block}
@@ -686,7 +686,7 @@ footer.site.on-dark{background:#000;border-top:0}
 .price,.hero-meta b,.figures b,.bignum,.step .n,.cat-num{font-family:var(--f-display);font-style:italic}
 
 /* buttons: chamfered corners */
-.btn,.f-btn,.f-clear,.card-cta{clip-path:var(--chamfer);border-radius:0;font-family:var(--f-semi);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.btn,.f-btn,.f-clear,.card-cta{clip-path:var(--chamfer);border-radius:var(--radius);font-family:var(--f-semi);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
 .btn{font-size:15px}
 .btn-ghost{border-color:transparent;box-shadow:inset 0 0 0 1.5px var(--line-strong)}
 .btn-ghost:hover{border-color:transparent;box-shadow:inset 0 0 0 1.5px var(--red)}
@@ -701,11 +701,10 @@ footer.site.on-dark{background:#000;border-top:0}
 .nav-links a:hover{background:none;color:var(--ink)}
 .nav-links a.active{color:var(--ink)}
 .car-pill{border-radius:0;clip-path:var(--chamfer)}
-.icon-btn{border-radius:0}
 .logo .tagline{font-family:var(--f-semi);letter-spacing:.28em}
 
 /* square cards, red-edge hover */
-.promo,.cat,.card,.step,.chart,.figures div,.panel,.tabs,.tab,.badge,.gain,.promo .tag,.chip,.seg,.seg button,.fl button{border-radius:0}
+.promo,.cat,.card,.step,.chart,.figures div,.panel,.tabs,.tab,.badge,.gain,.promo .tag,.chip,.seg,.seg button,.fl button,.icon-btn,.finder select,input,textarea,select{border-radius:var(--radius)}
 .promo .tag,.badge{clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);font-family:var(--f-semi);letter-spacing:.06em}
 .cat-num{opacity:1;color:var(--red);font-size:16px;top:20px;inset-inline-end:22px;letter-spacing:.02em}
 .cat-all .cat-num{color:#fff;opacity:.8}
@@ -722,3 +721,11 @@ footer.site.on-dark{background:#000;border-top:0}
 /* footer: black band */
 .foot-grid h4{font-family:var(--f-semi);text-transform:uppercase;letter-spacing:.2em;color:var(--red)}
 footer.site.on-dark .foot-bottom{border-top-color:var(--line)}
+
+/* vehicle search: full-width red band, form sits inside the page width */
+.finder-band{position:relative;z-index:2;background:linear-gradient(105deg,var(--red),#7d0a12);color:#fff}
+.finder-band::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(125deg,transparent 0 22px,rgba(255,255,255,.05) 22px 23px);pointer-events:none}
+.finder-band > .wrap{position:relative;z-index:1}
+.finder-band .finder{background:none;box-shadow:none;border-radius:0;margin-top:0;padding-inline:0}
+.finder-band .finder::after{display:none}
+.finder-band.catalog-finder{padding-top:0;margin-top:28px}

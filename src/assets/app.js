@@ -344,7 +344,7 @@ function Home(){
       </button>
     </div></div>
   </section>
-  <div class="wrap">${finder()}</div>
+  <div class="finder-band"><div class="wrap">${finder()}</div></div>
 
   <section class="block wrap">
     <div class="promos">
@@ -427,7 +427,7 @@ function Products(){
     <h1 class="display h1" style="margin-top:12px">${title}</h1>
     <p class="lead" style="margin-top:12px">חלקי ביצועים מקוריים מ-${brands.length} מותגים, עם התאמה מדויקת לרכב ומשלוח עד הבית.</p>
   </div></div>
-  <div class="wrap catalog-finder">${finder()}</div>
+  <div class="finder-band catalog-finder"><div class="wrap">${finder()}</div></div>
   <div class="wrap catalog">
     <aside class="filters" aria-label="סינון">
       <div><h4>קטגוריה</h4><div class="fl">
