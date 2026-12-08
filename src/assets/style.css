@@ -735,3 +735,44 @@ footer.site.on-dark .foot-bottom{border-top-color:var(--line)}
 /* filter button sits in the selects row and matches the fields */
 .finder .selects .f-btn{clip-path:none;border:2px solid transparent;border-radius:var(--radius);min-height:50px;padding:13px 22px;justify-content:center;font-size:16px}
 .finder .selects .f-btn:focus-visible{outline:none;border-color:#16181c;box-shadow:0 0 0 3px rgba(255,255,255,.6)}
+
+/* ===== CLEAN LIGHT layer (2026-12, proposal): from research on REMUS, KW and APR sites.
+   Bright, technical, catalogue-first: white header and footer, upright condensed caps
+   (engineering, not poster), red only for actions and data, cool grey section bands,
+   numbers and specs in mono like APR's dyno tables. Hero and product art stay dark (imagery). ===== */
+:root:not([data-theme="dark"]){
+  --bg:#ffffff;
+  --surface:#ffffff;
+  --surface-2:#f3f4f6;
+  --sunk:#f3f4f6;
+  --line:#e3e5e9;
+  --line-strong:#c4c8cf;
+  --ink:#111318;
+  --ink-2:#3a3f48;
+  --mute:#6b717b;
+  --header-bg:rgba(255,255,255,.94);
+  --shadow:0 12px 32px rgba(17,19,24,.08);
+}
+:root:not([data-theme="dark"]) header.site{background:var(--header-bg);border-bottom:1px solid var(--line)}
+:root:not([data-theme="dark"]) footer.site{background:var(--surface-2);border-top:1px solid var(--line)}
+:root:not([data-theme="dark"]) .util{background:var(--ink);color:#fff}
+.display,.h2,.h3,h2,.promo h3,.cat b,.step h3,.panel h3{font-style:normal;font-weight:700;letter-spacing:0}
+.h2{font-size:clamp(30px,3.8vw,50px)}
+.hero h1,.h1{font-style:italic;font-weight:800}
+.eyebrow{letter-spacing:.18em;font-size:12px}
+.promo,.cat,.card,.step{border:1px solid var(--line);box-shadow:none}
+.promo:hover,.cat:hover,.card:hover,.step:hover{box-shadow:var(--shadow);border-color:var(--line-strong);transform:translateY(-3px)}
+.cat-all{border-color:var(--red)}
+.cat::before,.promo::before{opacity:.5}
+.price,.figures b,.hero-meta b{font-family:var(--f-mono);font-style:normal;font-weight:600;letter-spacing:-.02em}
+.gain{font-family:var(--f-mono)}
+.card .brand{color:var(--mute)}
+.nav-links a{color:var(--ink-2)}
+.nav-links a:hover,.nav-links a.active{color:var(--red)}
+.marquee{background:var(--surface-2)}
+.marquee span{color:var(--ink);opacity:.55}
+.btn-ghost{box-shadow:inset 0 0 0 2px var(--line-strong)}
+:root:not([data-theme="dark"]) .band.on-dark{--bg:#f3f4f6;--surface:#fff;--surface-2:#f3f4f6;--line:#e3e5e9;--line-strong:#c4c8cf;--ink:#111318;--ink-2:#3a3f48;--mute:#6b717b;color-scheme:light;border-block:1px solid var(--line)}
+:root:not([data-theme="dark"]) .band.on-dark::before{opacity:.35}
+:root:not([data-theme="dark"]) .band .figures div{background:#fff;border-color:var(--line)}
+:root:not([data-theme="dark"]) .band .chart{background:#16161a}
