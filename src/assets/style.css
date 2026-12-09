@@ -735,3 +735,26 @@ footer.site.on-dark .foot-bottom{border-top-color:var(--line)}
 /* filter button sits in the selects row and matches the fields */
 .finder .selects .f-btn{clip-path:none;border:2px solid transparent;border-radius:var(--radius);min-height:50px;padding:13px 22px;justify-content:center;font-size:16px}
 .finder .selects .f-btn:focus-visible{outline:none;border-color:#16181c;box-shadow:0 0 0 3px rgba(255,255,255,.6)}
+
+/* ---------- news ("חדשות") ---------- */
+.ngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px}
+.ncard{color:inherit}
+.ncard:hover{border-color:var(--red)}
+.ncard-img{aspect-ratio:16/9;background:var(--line);overflow:hidden}
+.ncard-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.ncard:hover .ncard-img img{transform:scale(1.04)}
+.ncard-body{display:flex;flex-direction:column;gap:8px;padding:18px 20px 22px;flex:1}
+.ncard-meta{font-size:13px;color:var(--mute)}
+.ncard-meta b{color:var(--red)}
+.ncard h3{margin:0;font:800 21px/1.25 var(--f-display);overflow-wrap:anywhere}
+.ncard p{margin:0;color:var(--mute);font-size:15px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ncard .link-arrow{align-self:flex-start;margin-top:auto;padding-top:6px}
+.nmore{display:flex;justify-content:center;margin-top:28px}
+.narticle{max-width:760px;margin-inline:auto}
+.narticle .crumbs{margin-bottom:18px}
+.narticle h1{margin:12px 0 22px;overflow-wrap:anywhere}
+.narticle-img{width:100%;border-radius:var(--radius);border:1px solid var(--line);margin-bottom:24px;display:block}
+.narticle p{font-size:17px;line-height:1.8;margin:0 0 18px}
+.narticle .lead{color:var(--ink);font-weight:600}
+.narticle .link-arrow{display:inline-block;margin-top:12px}
+.nthumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--radius);border:1px solid var(--line);display:block}

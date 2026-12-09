@@ -42,6 +42,10 @@ No tests or linter. Verify with `npm run build` and the dev server.
 - `scripts/build.mjs`: pre-renders each page in jsdom by `eval`-ing `data.js + app.js` as one script. So both stay classic scripts (no import/export), and load-time code must tolerate jsdom (no canvas; rAF/matchMedia stubbed). Static page titles live in its `pages` list; `product-<id>.html` and `category-<key>.html` are generated automatically, plus `checkout`, `admin`, `product.html?id=`, `category.html?cat=`.
 - **`dist/` is generated (git-ignored): never edit it.**
 
+## News ("חדשות")
+
+`news.html` (list, `?id=` for one post) and a homepage section show Firestore `news` docs with `status:'published'` (3 cards, "קראו עוד" adds 3). Weekly (Sunday 09:00 Israel) Claude takes the newest article from APR, KW (RSS `blog-de.kwautomotive.net/feed/`) and REMUS (`remus-exhausts.com/en/blog/`), rewrites it in Hebrew, saves the image to `src/assets/news/<id>.jpg` (max 1280px) and appends it to `src/assets/news/inbox.json`. The admin "חדשות" tab shows inbox items not yet in Firestore as drafts; nothing goes live until the owner clicks "פרסום". Owner rule: no source links or credits on the site (`srcUrl` is kept in the inbox only to skip duplicates). goapr.com returns 403 to the cloud: fetch APR from the owner's Mac.
+
 ## KW imports
 
 Scripts in `scripts/kw/` (`scrape.py` then `convert.py` for `vehicles.json`); full procedure in the `pitstop-kw-import` skill. Price = KW UK excl. VAT x 4.4 x 1.18, rounded up to the next 5 shekels. If the cloud is blocked from the KW host, fetch from the owner's Mac.

@@ -11,6 +11,9 @@
                 (admin-only: who to order each brand from; orders keep per-brand progress in supplierOrders:{BRAND:{ms,ref}})
      leads      {name, phone, email, car, product, productId, page, createdMs, status}  pitstop-leads
                 ("לפרטים והזמנה" form; the doc id goes into the WhatsApp/email link admin.html#lead=<id>)
+     news       {title, brand, dateMs, image, excerpt, body:[paragraphs], status:'draft'|'published'|'deleted', srcUrl, updatedMs}  pitstop-news
+                ("חדשות"; the public reads status=='published' only. New drafts arrive weekly in assets/news/inbox.json
+                 and become Firestore docs, same id, once the admin saves, publishes or deletes them)
    data.js stays the seed: until the admin saves anything, the catalogue is data.js as shipped.
    Classic script (no import/export): build.mjs evals it together with data.js and app.js. */
 const Store = (() => {
@@ -18,7 +21,7 @@ const Store = (() => {
   const mode = CFG ? 'firebase' : 'local';
   const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
   const LOCAL_ADMIN = {user:'avi', pass:'1234'};   // demo mode only: data never leaves this browser
-  const K = {db:'pitstop-db', orders:'pitstop-orders', leads:'pitstop-leads', suppliers:'pitstop-suppliers', cache:'pitstop-catalog-cache', admin:'pitstop-admin'};
+  const K = {db:'pitstop-db', orders:'pitstop-orders', leads:'pitstop-leads', suppliers:'pitstop-suppliers', cache:'pitstop-catalog-cache', admin:'pitstop-admin', news:'pitstop-news'};
 
   const ls = {
     get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
@@ -153,6 +156,25 @@ const Store = (() => {
     const f = await firebase(); await f.db.collection('leads').doc(id).delete();
   }
 
+  /* ----- news ("חדשות") ----- */
+  // Public: published posts only (Firestore rules allow nothing else). Admin (all=true): every saved post. Newest first.
+  async function listNews(all){
+    let list;
+    if (mode === 'local') list = ls.get(K.news, []);
+    else {
+      const f = await firebase(); let q = f.db.collection('news');
+      if (!all) q = q.where('status', '==', 'published');   // equality only: no composite index needed
+      const s = await q.get(); list = s.docs.map(d => ({...d.data(), id:d.id}));
+    }
+    if (!all) list = list.filter(n => n.status === 'published');
+    return list.sort((a, b) => (b.dateMs||0) - (a.dateMs||0));
+  }
+  async function saveNews(n){
+    n = {...clone(n), updatedMs: Date.now()};
+    if (mode === 'local'){ const all = ls.get(K.news, []).filter(x => x.id !== n.id); all.push(n); ls.set(K.news, all); return n; }
+    const {id, ...doc} = n; const f = await firebase(); await f.db.collection('news').doc(id).set(doc); return n;
+  }
+
   /* ----- admin login ----- */
   async function currentAdmin(){
     if (mode === 'local') return ls.get(K.admin, null);
@@ -170,5 +192,5 @@ const Store = (() => {
   }
   async function logout(){ if (mode === 'local') ls.del(K.admin); else { const f = await withAuth(); await f.auth.signOut(); } }
 
-  return {mode, demoLogin: mode === 'local' ? LOCAL_ADMIN : null, loadCatalog, cachedCatalog, saveCatalog, placeOrder, listOrders, setOrderStatus, updateOrder, deleteOrder, loadSuppliers, saveSuppliers, addLead, listLeads, setLeadStatus, deleteLead, currentAdmin, login, logout};
+  return {mode, demoLogin: mode === 'local' ? LOCAL_ADMIN : null, loadCatalog, cachedCatalog, saveCatalog, placeOrder, listOrders, setOrderStatus, updateOrder, deleteOrder, loadSuppliers, saveSuppliers, addLead, listLeads, setLeadStatus, deleteLead, listNews, saveNews, currentAdmin, login, logout};
 })();

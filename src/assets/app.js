@@ -406,7 +406,8 @@ function Home(){
       <div class="step"><span class="n">03</span><h3>משלוח</h3><p>עד הבית לכל הארץ תוך 1–3 ימי עסקים, חינם בהזמנה מעל ₪500.</p></div>
       <div class="step"><span class="n">04</span><h3>התקנה</h3><p>במוסך שלכם, עם הוראות היצרן וליווי טכני שלנו בטלפון ובוואטסאפ.</p></div>
     </div>
-  </section>`;
+  </section>
+  ${newsHome()}`;
 }
 function homeGrid(){
   const sets = {best:P.filter(p=>p.badge), engine:P.filter(p=>['software','engine','exhaust','ignition'].includes(p.cat)), chassis:P.filter(p=>['suspension','brakes','drivetrain'].includes(p.cat))};
@@ -753,8 +754,75 @@ document.addEventListener('input', e=>{
   if (t.id==='ccExp'){ const d=digits(t.value).slice(0,4); t.value = d.length>2 ? d.slice(0,2)+'/'+d.slice(2) : d; }
 });
 
+/* ---------- news ("חדשות") ----------
+   Posts live in Store (Firestore `news`, published only for the public). Home shows a "חדשות" section, news.html lists
+   them and news.html?id=<id> shows one post. Both lists start with NEWS_STEP cards; "קראו עוד" adds NEWS_STEP more. */
+const NEWS_STEP = 3;
+const news = {list:null, shown:NEWS_STEP};
+const fmtDay = ms => new Date(ms||Date.now()).toLocaleDateString('he-IL', {day:'numeric', month:'long', year:'numeric'});
+const newsUrl = id => `news.html?id=${encodeURIComponent(id)}`;
+// escape, then isolate Latin/number runs (like bd, but keeps 600,000 in one run)
+const bdx = s => esc(s).split(/(&[a-z]+;)/).map((x, i) => i%2 ? x : x.replace(/[A-Za-z0-9](?:[A-Za-z0-9 .+\-]|,(?=\d))*[A-Za-z0-9+]/g, m=>`<bdi>${m}</bdi>`)).join('');
+function newsCard(n){
+  return `<a class="card ncard" href="${newsUrl(n.id)}">
+    <div class="ncard-img">${n.image?`<img src="${esc(n.image)}" alt="" loading="lazy">`:''}</div>
+    <div class="ncard-body"><span class="ncard-meta"><b class="ltr">${esc(n.brand||'')}</b> · ${fmtDay(n.dateMs)}</span>
+      <h3>${bdx(n.title)}</h3>${n.excerpt?`<p>${bdx(n.excerpt)}</p>`:''}<span class="link-arrow">לכתבה המלאה</span></div>
+  </a>`;
+}
+function newsGrid(){
+  const l = news.list||[];
+  return `<div class="ngrid">${l.slice(0, news.shown).map(newsCard).join('')}</div>
+    ${l.length>news.shown?`<div class="nmore"><button class="btn btn-ghost" type="button" data-newsmore>קראו עוד</button></div>`:''}`;
+}
+function newsHome(){
+  return `<section class="block wrap" id="newsSec" hidden>
+    <div class="sec-head"><div><span class="eyebrow">עדכונים מהיצרנים</span><h2 class="display h2">חדשות</h2></div><a class="btn btn-ghost btn-sm" href="news.html">לכל החדשות</a></div>
+    <div id="newsBox"></div>
+  </section>`;
+}
+function NewsPage(){
+  if (qs('id')) return `<div class="wrap" id="newsPage" style="padding-block:56px"><div class="empty">טוען…</div></div>`;
+  return `<div class="page-head"><div class="wrap">
+    <nav class="crumbs"><a href="index.html">ראשי</a><span>/</span><span>חדשות</span></nav>
+    <span class="eyebrow">עדכונים מהיצרנים</span>
+    <h1 class="display h1" style="margin-top:14px">חדשות</h1>
+    <p class="lead">מוצרים חדשים, פיתוחים ואירועים מ-<bdi>APR</bdi>, <bdi>KW</bdi> ו-<bdi>REMUS</bdi>.</p>
+  </div></div>
+  <section class="block wrap" id="newsPage"><div id="newsBox"><div class="empty">טוען…</div></div></section>`;
+}
+function newsArticle(n){
+  return `<article class="narticle">
+    <nav class="crumbs"><a href="index.html">ראשי</a><span>/</span><a href="news.html">חדשות</a></nav>
+    <span class="eyebrow"><bdi>${esc(n.brand||'')}</bdi> · ${fmtDay(n.dateMs)}</span>
+    <h1 class="display h2">${bdx(n.title)}</h1>
+    ${n.image?`<img class="narticle-img" src="${esc(n.image)}" alt="">`:''}
+    ${n.excerpt?`<p class="lead">${bdx(n.excerpt)}</p>`:''}
+    ${(n.body||[]).map(p=>`<p>${bdx(p)}</p>`).join('')}
+    <a class="link-arrow" href="news.html">לכל החדשות</a>
+  </article>`;
+}
+function drawNews(){
+  if (!news.list) return;
+  const id = PAGE==='news' && qs('id');
+  if (id){
+    const n = news.list.find(x=>x.id===id), box=$('#newsPage'); if (!box) return;
+    box.innerHTML = n ? newsArticle(n) : `<div class="empty"><b class="ondemand-h">הכתבה לא נמצאה</b><a class="link-arrow" href="news.html" style="display:inline-block;margin-top:12px">לכל החדשות</a></div>`;
+    if (n) document.title = `${n.title} | חדשות | פיטסטופ`;
+    return;
+  }
+  const box=$('#newsBox'), sec=$('#newsSec'); if (!box) return;
+  if (sec) sec.hidden = !news.list.length;
+  box.innerHTML = news.list.length ? newsGrid() : `<div class="empty">עוד אין חדשות. בקרוב.</div>`;
+}
+async function loadNews(){
+  try { news.list = await Store.listNews(false); } catch(e){ news.list = []; }
+  drawNews();
+}
+document.addEventListener('click', e=>{ if (!e.target.closest('[data-newsmore]')) return; news.shown += NEWS_STEP; drawNews(); });
+
 /* ---------- admin dashboard ---------- */
-const adm = {who:null, tab:'orders', orders:[], sup:null, supErr:'', ofilter:'all', leads:[], lfilter:'pending', focus:null, open:{}, q:'', pcat:'all', edit:null, editCat:null, busy:false, msg:''};
+const adm = {who:null, tab:'orders', orders:[], sup:null, supErr:'', ofilter:'all', leads:[], lfilter:'pending', news:[], nfilter:'draft', nedit:null, focus:null, open:{}, q:'', pcat:'all', edit:null, editCat:null, busy:false, msg:''};
 const STATUS = {pending:'ממתינה להזמנה מהיצרן', ordered:'הוזמנה מהיצרן', complete:'הושלמה'};
 const LSTATUS = {pending:'ממתין', complete:'הושלם'};
 const BADGES = ['', 'רב מכר', 'מבצע', 'חדש'];
@@ -776,12 +844,74 @@ async function adminBoot(){
 async function adminLoad(){
   // First admin visit on a fresh backend: copy the data.js catalogue in, so every existing product and category is kept.
   if (Store.mode==='firebase'){ try { if (!(await Store.loadCatalog())) await Store.saveCatalog(catalogNow()); } catch(e){ adm.msg='לא הצלחנו לסנכרן את הקטלוג: '+(e.message||e); return; } }
-  const [o, l] = await Promise.allSettled([Store.listOrders(), Store.listLeads(), supLoad()]);
+  const [o, l, , nw] = await Promise.allSettled([Store.listOrders(), Store.listLeads(), supLoad(), newsAdminLoad()]);
   const fails=[];
   if (o.status==='fulfilled') adm.orders=o.value; else fails.push('הזמנות: '+(o.reason?.message||o.reason));
   if (l.status==='fulfilled') adm.leads=l.value; else fails.push('פניות: '+(l.reason?.message||l.reason));
+  if (nw.status==='rejected') fails.push('חדשות: '+(nw.reason?.message||nw.reason));
   adm.msg = fails.length ? 'לא הצלחנו לטעון '+fails.join(' · ') : '';
 }
+/* ----- news tab: Firestore posts + weekly drafts from assets/news/inbox.json that were never saved ----- */
+async function newsAdminLoad(){
+  const [saved, inbox] = await Promise.all([Store.listNews(true),
+    fetch('assets/news/inbox.json', {cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[])]);
+  const ids = new Set(saved.map(n=>n.id));
+  const fresh = (Array.isArray(inbox)?inbox:[]).filter(n=>n && n.id && !ids.has(n.id)).map(n=>({...n, status:'draft', inbox:true}));
+  adm.news = [...saved.filter(n=>n.status!=='deleted'), ...fresh].sort((a, b)=>(b.dateMs||0)-(a.dateMs||0));
+}
+function adminNews(){
+  const all=adm.news, drafts=all.filter(n=>n.status!=='published').length;
+  const list=all.filter(n=>adm.nfilter==='all'||(adm.nfilter==='published')===(n.status==='published'));
+  return `
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="סינון">${[['draft',`טיוטות (${drafts})`],['published',`פורסמו (${all.length-drafts})`],['all','הכל']].map(([k,v])=>`<button type="button" data-nfilter="${k}" aria-pressed="${adm.nfilter===k}">${v}</button>`).join('')}</div>
+    <div class="atools"><button class="btn btn-ghost btn-sm" type="button" data-adm="reload">רענון</button><button class="btn btn-red btn-sm" type="button" data-nedit="">+ כתבה חדשה</button></div>
+  </div>
+  <p class="muted small" style="margin:14px 0">בכל יום ראשון נכנסות לכאן כטיוטה הכתבות החדשות של <bdi>APR</bdi>, <bdi>KW</bdi> ו-<bdi>REMUS</bdi>, מתורגמות לעברית. שום כתבה לא עולה לאתר לפני שלוחצים "פרסום".</p>
+  ${list.length?`<div class="lgrid">${list.map(newsAdminCard).join('')}</div>`:`<div class="empty">${all.length?'אין כתבות בסינון הזה.':'עוד אין כתבות.'}</div>`}`;
+}
+function newsAdminCard(n){
+  const pub=n.status==='published', id=esc(n.id);
+  return `<article class="lcard ${pub?'complete':'pending'}">
+    ${n.image?`<img class="nthumb" src="${esc(n.image)}" alt="" loading="lazy">`:''}
+    <header><span class="pill ${pub?'complete':'pending'}">${pub?'פורסם':'טיוטה'}</span><span class="muted small"><bdi>${esc(n.brand||'')}</bdi> · ${fmtDay(n.dateMs)}</span></header>
+    <h3>${bdx(n.title)}</h3>
+    ${n.excerpt?`<p class="muted small" style="margin:0">${bdx(n.excerpt)}</p>`:''}
+    <footer>
+      ${pub?`<a class="btn btn-ghost btn-sm" href="${newsUrl(n.id)}" target="_blank" rel="noopener">צפייה</a><button class="btn btn-ghost btn-sm" type="button" data-npub="draft" data-nid="${id}">החזרה לטיוטה</button>`
+        :`<button class="btn btn-red btn-sm" type="button" data-npub="published" data-nid="${id}">פרסום</button>`}
+      <button class="btn btn-ghost btn-sm" type="button" data-nedit="${id}">עריכה</button>
+      <button class="btn-link small" type="button" data-ndel="${id}">מחיקה</button>
+    </footer>
+  </article>`;
+}
+function newsForm(){
+  const isNew=adm.nedit==='new', n=isNew?{brand:'APR', dateMs:Date.now(), body:[]}:(adm.news.find(x=>x.id===adm.nedit)||{});
+  const day=new Date(n.dateMs||Date.now()).toISOString().slice(0,10);
+  return `<form class="admin-card pform" id="nForm" novalidate>
+    <div class="toolbar" style="margin-bottom:8px"><h2 class="display h3" style="margin:0">${isNew?'כתבה חדשה':'עריכת כתבה'}</h2><button class="btn btn-ghost btn-sm" type="button" data-adm="ncancel">ביטול</button></div>
+    <div class="fgrid">
+      <div class="field"><label for="nf_title">כותרת *</label><input class="inp" id="nf_title" value="${esc(n.title||'')}"></div>
+      <div class="field"><label for="nf_brand">מותג</label><input class="inp ltr" id="nf_brand" list="nf_brands" value="${esc(n.brand||'')}"><datalist id="nf_brands"><option value="APR"><option value="KW"><option value="REMUS"></datalist></div>
+      <div class="field"><label for="nf_date">תאריך</label><input class="inp ltr" id="nf_date" type="date" value="${day}"></div>
+      <div class="field"><label for="nf_image">תמונה (נתיב או כתובת)</label><input class="inp ltr" id="nf_image" value="${esc(n.image||'')}" placeholder="assets/news/..."></div>
+    </div>
+    ${n.image?`<img class="nthumb" src="${esc(n.image)}" alt="" style="max-width:360px;margin-top:14px">`:''}
+    <div class="field" style="margin-top:14px"><label for="nf_excerpt">תקציר (מופיע בכרטיס)</label><textarea class="inp" id="nf_excerpt" rows="2">${esc(n.excerpt||'')}</textarea></div>
+    <div class="field" style="margin-top:14px"><label for="nf_body">גוף הכתבה (שורה ריקה בין פסקאות)</label><textarea class="inp" id="nf_body" rows="12">${esc((n.body||[]).join('\n\n'))}</textarea></div>
+    <div class="err" id="nfErr" role="alert" style="margin-top:10px"></div>
+    <div class="atools" style="margin-top:10px"><button class="btn btn-ghost" type="submit" value="draft">שמירה כטיוטה</button><button class="btn btn-red" type="submit" value="published">שמירה ופרסום</button></div>
+  </form>`;
+}
+async function newsSave(n, status, okMsg){
+  const {inbox, ...doc} = {...n, status};
+  try { const saved = await Store.saveNews(doc); const i=adm.news.findIndex(x=>x.id===saved.id);
+    if (status==='deleted') adm.news.splice(i,1); else if (i>=0) adm.news[i]=saved; else adm.news.unshift(saved);
+    adm.news.sort((a, b)=>(b.dateMs||0)-(a.dateMs||0)); adm.msg=okMsg||''; }
+  catch(err){ adm.msg='השמירה נכשלה: '+(err.message||err); }
+  adminDraw();
+}
+
 function adminDraw(){
   const r=$('#adminRoot'); if (!r) return;
   r.innerHTML = adm.who ? adminDash() : adminLogin();
@@ -806,7 +936,7 @@ function adminLogin(){
 }
 function adminDash(){
   const pend=adm.orders.filter(o=>o.status==='pending').length, lpend=adm.leads.filter(l=>l.status==='pending').length;
-  const tabs=[['orders',`הזמנות${pend?` <span class="count-dot">${pend}</span>`:''}`],['leads',`פניות${lpend?` <span class="count-dot">${lpend}</span>`:''}`],['products',`מוצרים <small>${P.length}</small>`],['cats',`קטגוריות <small>${Object.keys(CATS).length}</small>`],['suppliers','ספקים']];
+  const tabs=[['orders',`הזמנות${pend?` <span class="count-dot">${pend}</span>`:''}`],['leads',`פניות${lpend?` <span class="count-dot">${lpend}</span>`:''}`],['products',`מוצרים <small>${P.length}</small>`],['cats',`קטגוריות <small>${Object.keys(CATS).length}</small>`],['suppliers','ספקים'],['news',`חדשות${adm.news.filter(n=>n.status!=='published').length?` <span class="count-dot">${adm.news.filter(n=>n.status!=='published').length}</span>`:''}`]];
   return `
   <div class="admin-top">
     <div><span class="eyebrow">לוח ניהול</span><h1 class="display h2" style="margin:8px 0 0">פיטסטופ</h1></div>
@@ -814,7 +944,7 @@ function adminDash(){
   </div>
   <div class="seg admin-tabs" role="tablist">${tabs.map(([k,v])=>`<button type="button" role="tab" data-atab="${k}" aria-pressed="${adm.tab===k}">${v}</button>`).join('')}</div>
   ${adm.msg?`<div class="note" style="margin-top:16px">${esc(adm.msg)}</div>`:''}
-  <div class="admin-body">${adm.tab==='orders'?adminOrders():adm.tab==='leads'?adminLeads():adm.tab==='products'?(adm.edit?productForm():adminProducts()):adm.tab==='suppliers'?adminSuppliers():adminCats()}</div>`;
+  <div class="admin-body">${adm.tab==='orders'?adminOrders():adm.tab==='leads'?adminLeads():adm.tab==='products'?(adm.edit?productForm():adminProducts()):adm.tab==='suppliers'?adminSuppliers():adm.tab==='news'?(adm.nedit?newsForm():adminNews()):adminCats()}</div>`;
 }
 
 function adminOrders(){
@@ -1084,7 +1214,12 @@ document.addEventListener('click', async e=>{
   if (PAGE!=='admin') return;
   const t=e.target.closest('button, a'); if (!t) return;
   const d=t.dataset;
-  if (d.atab){ adm.tab=d.atab; adm.edit=null; adm.editCat=null; adm.msg=''; if (d.atab==='orders'||d.atab==='leads') await adminLoad(); adminDraw(); }
+  if (d.atab){ adm.tab=d.atab; adm.edit=null; adm.editCat=null; adm.nedit=null; adm.msg=''; if (d.atab==='orders'||d.atab==='leads'||d.atab==='news') await adminLoad(); adminDraw(); }
+  if (d.nfilter){ adm.nfilter=d.nfilter; adminDraw(); }
+  if (d.nedit!==undefined){ adm.nedit=d.nedit||'new'; adm.msg=''; adminDraw(); window.scrollTo(0, $('#adminRoot').offsetTop-80); }
+  if (d.adm==='ncancel'){ adm.nedit=null; adminDraw(); }
+  if (d.npub){ const n=adm.news.find(x=>x.id===d.nid); if (n){ t.disabled=true; await newsSave(n, d.npub, d.npub==='published'?'הכתבה פורסמה באתר.':'הכתבה הוחזרה לטיוטה והוסרה מהאתר.'); } }
+  if (d.ndel){ const n=adm.news.find(x=>x.id===d.ndel); if (n && confirm(`למחוק את "${n.title}"?`)) await newsSave(n, 'deleted', 'הכתבה נמחקה.'); }
   if (d.adm==='logout'){ await Store.logout(); adm.who=null; adminDraw(); }
   if (d.adm==='reload'){ await adminLoad(); adminDraw(); }
   if (d.adm==='cancel'){ adm.edit=null; adminDraw(); }
@@ -1122,6 +1257,13 @@ document.addEventListener('submit', async e=>{
     try { await Store.saveSuppliers(cfg); adm.sup=cfg; adm.supErr=''; adm.msg='פרטי הספקים נשמרו.'; }
     catch(err){ adm.msg='השמירה נכשלה: '+(err.message||err); }
     adminDraw(); window.scrollTo(0, $('#adminRoot').offsetTop-80); }
+  if (f.id==='nForm'){ e.preventDefault();
+    const g=id=>$('#nf_'+id).value.trim(), title=g('title'); if (!title){ $('#nfErr').textContent='חסרה כותרת.'; $('#nf_title').focus(); return; }
+    const isNew=adm.nedit==='new', base=isNew?{id:'n-'+Date.now().toString(36)}:adm.news.find(x=>x.id===adm.nedit);
+    const dms=Date.parse(g('date')); const status=(e.submitter&&e.submitter.value)||'draft';
+    const n={...base, title, brand:g('brand'), image:g('image'), excerpt:g('excerpt'), dateMs:isNaN(dms)?(base.dateMs||Date.now()):dms,
+      body:g('body').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean)};
+    adm.nedit=null; await newsSave(n, status, status==='published'?'הכתבה נשמרה ופורסמה.':'הכתבה נשמרה כטיוטה.'); window.scrollTo(0, $('#adminRoot').offsetTop-80); }
   if (f.id==='pForm'){ e.preventDefault();
     const r=readProductForm(); if (Array.isArray(r)){ $('#pfErr').textContent=r[0]; if (r[1]) $('#'+r[1]).focus(); return; }
     const i=P.findIndex(p=>p.id===r.id); if (i>=0) P[i]=r; else P.push(r);
@@ -1147,9 +1289,11 @@ function render(){
   else if (PAGE==='admin'){ view=Admin(); }
   else if (PAGE==='about'){ view=About(); navKey='about'; }
   else if (PAGE==='contact'){ view=Contact(); navKey='contact'; }
+  else if (PAGE==='news'){ view=NewsPage(); navKey='news'; }
   else { view=Home(); }
   app.innerHTML = view;
   $$('[data-nav]').forEach(a=>a.classList.toggle('active', a.dataset.nav===navKey));
+  if (PAGE==='home'||PAGE==='news') drawNews();
   if (PAGE==='home'){ startSmoke(); startHeroVideo(); if (location.hash==='#finder') setTimeout(()=>{ const f=$('#finder'); f.scrollIntoView({block:'center'}); $('#fMake').focus({preventScroll:true}); },80); }
 }
 function NotFound(what){
@@ -1308,6 +1452,7 @@ syncThemeBtn();
 const renderFootCats = () => { $('#footCats').innerHTML = Object.entries(CATS).map(([k,c])=>`<li><a href="${cUrl(k)}">${c.name}</a></li>`).join(''); };
 renderFootCats(); updateCarPill(); renderCart(); render();
 if (PAGE==='admin') adminBoot();
+if (PAGE==='home'||PAGE==='news') loadNews();
 
 // Pull the live catalogue (Firestore, or this browser in demo mode) and redraw if it changed.
 Store.loadCatalog().then(c => {
