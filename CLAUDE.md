@@ -57,4 +57,6 @@ Scripts in `scripts/kw/` (`scrape.py` then `convert.py` for `vehicles.json`); fu
 
 **Standing rule:** when a task works locally (build passes, page checks out), commit and push to `main` without asking, then confirm the "Deploy site" run passed (`gh api repos/PS-Digital-Heb/pitstop-site/actions/runs?per_page=3`). Never push broken work. If no run starts: `gh api -X POST repos/PS-Digital-Heb/pitstop-site/actions/workflows/pages.yml/dispatches -f ref=main`. Cloud sessions can't open `*.github.io`; use the built-in browser on the owner's Mac.
 
-After a cloud push, update the owner's Mac copy (`~/Claude Projects/PitStop Digital/pitstop-site`) yourself with Remote Control: `git pull --ff-only origin main`.
+After a cloud push, update the owner's Mac copy (`~/Claude Projects/PitStop Digital/pitstop-site`) yourself with Remote Control: `git pull --ff-only origin main`, then `npm run build`.
+
+**Owner rule: always deploy to live and local.** The owner tests on `http://localhost:3000` (dev server on the Mac), so a change is done only when both the live site and localhost:3000 serve it (`curl -s localhost:3000/assets/app.js | grep ...`).
