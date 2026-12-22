@@ -416,7 +416,12 @@ function homeGrid(){
 
 function Products(){
   const brands=[...new Set(P.map(p=>p.brand))];
-  let list = P.filter(p=>(state.cat==='all'||p.cat===state.cat)&&(state.brand==='all'||p.brand===state.brand)&&(state.car==='all'||p.fit.includes(state.car)));
+  // vehicle filter: exact fits first, then universal accessories (fit any car). If nothing fits,
+  // fall back to the whole category with an on-demand note, so a vehicle search never ends empty.
+  const base = P.filter(p=>(state.cat==='all'||p.cat===state.cat)&&(state.brand==='all'||p.brand===state.brand));
+  let list = state.car==='all' ? base : [...base.filter(p=>p.fit.includes(state.car)), ...base.filter(p=>p.universal)];
+  const fallback = state.veh && !base.some(p=>p.fit.includes(state.car));
+  if (fallback) list = base;
   if (state.sort==='low') list=[...list].sort((a,b)=>a.price-b.price);
   if (state.sort==='high') list=[...list].sort((a,b)=>b.price-a.price);
   if (state.sort==='hp') list=[...list].sort((a,b)=>(b.hp||0)-(a.hp||0));
@@ -446,6 +451,7 @@ function Products(){
           ${state.veh?`<span class="chip">מתאים ל-<bdi>${esc(vehTag(state.veh))}</bdi> <button type="button" data-clearcar aria-label="ניקוי סינון רכב">✕</button></span>`:''}</div>
         <div class="seg" role="group" aria-label="מיון">${[['rec','מומלץ'],['low','מחיר ↑'],['high','מחיר ↓'],['hp','תוספת כוח']].map(([k,v])=>`<button type="button" data-sort="${k}" aria-pressed="${state.sort===k}">${v}</button>`).join('')}</div>
       </div>
+      ${fallback&&list.length ? `<div class="ondemand-note"><b class="ondemand-h">ייבוא לפי דרישה</b>עדיין אין באתר חלקים שהותאמו במיוחד ל-<bdi>${esc(vehName(state.veh))}</bdi>. אנחנו מייבאים ישירות מ-KW, ST, REMUS, APR ועוד, ורוב החלקים כאן זמינים גם לרכב שלכם. שלחו פנייה או התקשרו: <span class="mono ltr">03-6884836</span></div>` : ''}
       ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">${state.veh?`<b class="ondemand-h">ייבוא לפי דרישה</b>עדיין אין באתר חלקים מוכנים ל-<bdi>${esc(vehName(state.veh))}</bdi>${state.car==='none'?'':' בסינון הזה'}. אנחנו מייבאים ישירות מ-KW, ST, REMUS, APR ועוד, ורוב החלקים זמינים להזמנה לרכב שלכם. התקשרו: <span class="mono ltr">03-6884836</span><br>`:'אין מוצרים שתואמים לסינון הזה.'} <button class="btn btn-ghost" type="button" data-reset style="margin-top:16px">ניקוי כל הסינונים</button></div>`}
     </div>
   </div>`;

@@ -510,6 +510,8 @@ dialog.lead::backdrop{background:rgba(0,0,0,.6)}
 }
 /* vehicle search: KW list + import-on-demand note */
 .finder .cap .f-count{font-weight:500;opacity:.8;font-size:12px;margin-inline-start:6px}
+.ondemand-note{border:2px solid var(--red);border-radius:var(--radius);padding:20px 24px;margin-bottom:20px;color:var(--mute);line-height:1.6}
+.ondemand-note .ondemand-h{display:block;font:800 20px/1.2 var(--f-display);color:var(--red);margin-bottom:6px}
 .empty .ondemand-h{display:block;font:800 20px/1.2 var(--f-display);color:var(--red);margin-bottom:8px}
 
 /* ---------- forms shared by checkout + admin ---------- */
