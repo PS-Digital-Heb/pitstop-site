@@ -730,6 +730,25 @@ function Checkout(){
   </div>`;
 }
 function syncCheckout(){ const s=$('#coSum'); if (s) s.innerHTML=checkoutSummary(); const b=$('#coPay'); if (b && !b.disabled) b.textContent=`תשלום ${ils(cartTotals().total)}`; const sh=$('#coShip'); if (sh) sh.hidden = co.delivery!=='ship'; }
+// Remember the customer's details in this browser and refill the form next time. Card data is never stored:
+// only a flag that the approved test card was used, which refills that test card. Order notes aren't kept.
+const CO_KEY='pitstop-checkout', CO_FIELDS=['coName','coPhone','coEmail','coCity','coAddr','ccName'];
+function saveCheckout(){
+  if (!$('#coForm')) return;
+  const d={testCard:digits($('#ccNum').value)===digits(TEST_CARDS.ok)};
+  CO_FIELDS.forEach(id=>{ d[id]=$('#'+id).value; });
+  try { localStorage.setItem(CO_KEY, JSON.stringify(d)); } catch(e){}
+}
+function fillTestCard(k){
+  $('#ccNum').value=TEST_CARDS[k]; $('#ccExp').value=`12/${String(new Date().getFullYear()+2).slice(2)}`; $('#ccCvv').value='123';
+}
+function fillCheckout(){
+  if (!$('#coForm')) return;
+  let d; try { d=JSON.parse(localStorage.getItem(CO_KEY)); } catch(e){}
+  if (!d) return;
+  CO_FIELDS.forEach(id=>{ if (typeof d[id]==='string') $('#'+id).value=d[id]; });
+  if (d.testCard) fillTestCard('ok');
+}
 async function submitCheckout(){
   const err=$('#coErr'), val=id=>$('#'+id).value.trim(), fail=(m,id)=>{ err.textContent=m; if (id) $('#'+id).focus(); };
   err.textContent='';
@@ -752,12 +771,13 @@ async function submitCheckout(){
   cart=[]; save(); renderCart(); render(); window.scrollTo(0,0);
 }
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-fillcard]'); if (!b) return;
-  const n=TEST_CARDS[b.dataset.fillcard], d=new Date(); $('#ccNum').value=n; $('#ccExp').value=`12/${String(d.getFullYear()+2).slice(2)}`; $('#ccCvv').value='123'; if (!$('#ccName').value) $('#ccName').value=$('#coName').value; });
+  fillTestCard(b.dataset.fillcard); if (!$('#ccName').value) $('#ccName').value=$('#coName').value; saveCheckout(); });
 document.addEventListener('change', e=>{ if (e.target.name==='coDel'){ co.delivery=e.target.value; syncCheckout(); } });
 document.addEventListener('input', e=>{
   const t=e.target;
   if (t.id==='ccNum'){ t.value=digits(t.value).slice(0,19).replace(/(\d{4})(?=\d)/g,'$1 '); }
   if (t.id==='ccExp'){ const d=digits(t.value).slice(0,4); t.value = d.length>2 ? d.slice(0,2)+'/'+d.slice(2) : d; }
+  if (t.closest && t.closest('#coForm')) saveCheckout();
 });
 
 /* ---------- news ("חדשות") ----------
@@ -1298,6 +1318,7 @@ function render(){
   else if (PAGE==='news'){ view=NewsPage(); navKey='news'; }
   else { view=Home(); }
   app.innerHTML = view;
+  if (PAGE==='checkout') fillCheckout();
   $$('[data-nav]').forEach(a=>a.classList.toggle('active', a.dataset.nav===navKey));
   if (PAGE==='home'||PAGE==='news') drawNews();
   if (PAGE==='home'){ startSmoke(); startHeroVideo(); if (location.hash==='#finder') setTimeout(()=>{ const f=$('#finder'); f.scrollIntoView({block:'center'}); $('#fMake').focus({preventScroll:true}); },80); }
