@@ -40,6 +40,7 @@ No tests or linter. Verify with `npm run build` and the dev server.
 - `src/assets/app.js`: views (`Home`, `Products`, `ProductPage`, `About`, `Contact`) return HTML strings; `render()` picks one from `body.dataset.page` (+ `data-cat`/`data-id`). Cart and car in `localStorage` (`pitstop-cart`, `pitstop-car`). Prices are integer shekels via `ils()`; wrap Latin/number runs in Hebrew with `bd()`; `.mono`/`.ltr` for phone numbers and SKUs.
 - `src/template.html`: shared shell with `{{TITLE}}`, `{{DESC}}`, `{{BODY_ATTRS}}`, `{{CONTENT}}`.
 - `scripts/build.mjs`: pre-renders each page in jsdom by `eval`-ing `data.js + app.js` as one script. So both stay classic scripts (no import/export), and load-time code must tolerate jsdom (no canvas; rAF/matchMedia stubbed). Static page titles live in its `pages` list; `product-<id>.html` and `category-<key>.html` are generated automatically, plus `checkout`, `admin`, `product.html?id=`, `category.html?cat=`.
+- The build adds `?v=<hash>` to the JS/CSS links in `template.html`, so a deploy isn't hidden by the 10-minute Pages cache.
 - **`dist/` is generated (git-ignored): never edit it.**
 
 ## News ("חדשות")

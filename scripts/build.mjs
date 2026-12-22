@@ -4,6 +4,7 @@
 import { JSDOM, VirtualConsole } from 'jsdom';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 // fileURLToPath decodes %20 etc., so paths with spaces work
@@ -16,7 +17,11 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 export function build() {
   const t0 = Date.now();
-  const template = fs.readFileSync(path.join(SRC, 'template.html'), 'utf8');
+  // ?v=<content hash> on our JS/CSS: GitHub Pages lets browsers cache files for 10 minutes, so without it
+  // visitors keep running the old script right after a deploy
+  const template = fs.readFileSync(path.join(SRC, 'template.html'), 'utf8')
+    .replace(/(src|href)="(assets\/[\w-]+\.(?:js|css))"/g, (_, attr, file) =>
+      `${attr}="${file}?v=${createHash('sha256').update(fs.readFileSync(path.join(SRC, file))).digest('hex').slice(0, 10)}"`);
   const dataJs = fs.readFileSync(path.join(SRC, 'assets/data.js'), 'utf8');
   const appJs = fs.readFileSync(path.join(SRC, 'assets/app.js'), 'utf8');
   const storeJs = fs.readFileSync(path.join(SRC, 'assets/store.js'), 'utf8');
