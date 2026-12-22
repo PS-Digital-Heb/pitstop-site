@@ -3,6 +3,7 @@
  *
  * Receives the "לפרטים והזמנה" form from the product page (POST, JSON as text/plain),
  * logs it to the bound Google Sheet, emails the admin, and sends a WhatsApp via Green-API.
+ * Also WhatsApps the same numbers when a visitor opens checkout.html ({type:'checkout'}).
  * Not part of the site build: paste it into Apps Script (see docs/leads-setup.md).
  *
  * Script properties (Project Settings > Script properties), so no secrets live in the repo:
@@ -24,6 +25,7 @@ const FIELDS = ['name', 'phone', 'email', 'car', 'product'];
 function doPost(e) {
   try {
     const lead = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (lead.type === 'checkout') return checkoutAlert(lead);
     const clean = {};
     FIELDS.forEach(k => { clean[k] = String(lead[k] || '').trim().slice(0, 300); });
     if (!clean.name || !/^05\d{8}$/.test(clean.phone)) return json({ ok: false, error: 'invalid' });
@@ -35,12 +37,29 @@ function doPost(e) {
 
     logToSheet(clean);
     notifyEmail(clean, props.getProperty('ADMIN_EMAIL'));
-    notifyWhatsApp(clean, props.getProperty('WA_PHONE'), props);
+    sendWhatsApp(leadText(clean), props.getProperty('WA_PHONE'), props);
     return json({ ok: true });
   } catch (err) {
     console.error(err);
     return json({ ok: false, error: String(err) });
   }
+}
+
+// Someone opened checkout.html: WhatsApp only (no email, no sheet row).
+// The endpoint is public, so at most 30 of these go out per hour.
+function checkoutAlert(d) {
+  const cache = CacheService.getScriptCache();
+  const key = 'checkout-' + Math.floor(Date.now() / 3600000), n = Number(cache.get(key) || 0);
+  if (n >= 30) return json({ ok: false, error: 'rate' });
+  cache.put(key, String(n + 1), 3600);
+  const items = (Array.isArray(d.items) ? d.items : []).slice(0, 20).map(i => '• ' + String(i).slice(0, 200));
+  const text = ['לקוח נכנס לעמוד התשלום – Pit-Stop']
+    .concat(items.length ? items : ['הסל ריק'])
+    .concat(items.length && d.total ? ['סה״כ: ' + String(d.total).slice(0, 30)] : [])
+    .join('\n');
+  const props = PropertiesService.getScriptProperties();
+  sendWhatsApp(text, props.getProperty('WA_PHONE'), props);
+  return json({ ok: true });
 }
 
 function leadText(l) {
@@ -77,7 +96,7 @@ function notifyEmail(l, to) {
 }
 
 // WhatsApp via Green-API (green-api.com): a WhatsApp account linked to an "instance" by QR code
-function notifyWhatsApp(l, phone, props) {
+function sendWhatsApp(text, phone, props) {
   const api = props.getProperty('GREEN_URL'), id = props.getProperty('GREEN_ID'), token = props.getProperty('GREEN_TOKEN');
   if (!phone || !api || !id || !token) return;
   const url = api.replace(/\/$/, '') + '/waInstance' + id + '/sendMessage/' + token;
@@ -85,7 +104,7 @@ function notifyWhatsApp(l, phone, props) {
   phone.split(',').map(p => p.replace(/\D/g, '')).filter(Boolean).forEach(p => {
     UrlFetchApp.fetch(url, {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      payload: JSON.stringify({ chatId: p + '@c.us', message: leadText(l) })
+      payload: JSON.stringify({ chatId: p + '@c.us', message: text })
     });
   });
 }

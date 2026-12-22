@@ -1377,6 +1377,19 @@ async function submitLead(f){
   }
 }
 
+// Checkout page opened: WhatsApp the admin through the same Apps Script. Once per cart per tab, so refreshes don't repeat it.
+function notifyCheckout(){
+  // localhost covers both the dev server and the build's pre-render, which must not message anyone
+  if (!LEAD_ENDPOINT || location.hostname==='localhost') return;
+  const key='pitstop-co-notified', sig=JSON.stringify(cart);
+  try { if (sessionStorage.getItem(key)===sig) return; sessionStorage.setItem(key, sig); } catch(e){}
+  const plain = h => String(h).replace(/<[^>]+>/g,'');
+  const items = cartLines().map(l=>`${l.qty} × ${plain(l.name)}${l.sku?` (${l.sku})`:''}${l.carLabel?`, ${plain(l.carLabel)}`:''}, ${ils(l.line)}`);
+  const body = JSON.stringify({type:'checkout', items, total:cart.length?ils(cartTotals().total):''});
+  // keepalive: the message still goes out if the visitor leaves right away
+  fetch(LEAD_ENDPOINT, {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body}).catch(()=>{});
+}
+
 /* ---------- events ---------- */
 document.addEventListener('click', e=>{
   const t = e.target.closest('button, a'); if (!t) return;
@@ -1458,6 +1471,7 @@ syncThemeBtn();
 const renderFootCats = () => { $('#footCats').innerHTML = Object.entries(CATS).map(([k,c])=>`<li><a href="${cUrl(k)}">${c.name}</a></li>`).join(''); };
 renderFootCats(); updateCarPill(); renderCart(); render();
 if (PAGE==='admin') adminBoot();
+if (PAGE==='checkout') notifyCheckout();
 if (PAGE==='home'||PAGE==='news') loadNews();
 
 // Pull the live catalogue (Firestore, or this browser in demo mode) and redraw if it changed.
