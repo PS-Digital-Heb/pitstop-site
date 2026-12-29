@@ -25,13 +25,14 @@ service cloud.firestore {
     // "לפרטים והזמנה" product inquiries: anyone may submit one (pending, bounded string fields), only the admin reads or updates.
     match /leads/{id} {
       allow create: if request.resource.data.status == 'pending'
-                    && request.resource.data.keys().hasOnly(['name','phone','email','car','product','productId','page','createdMs','createdAt','status'])
+                    && request.resource.data.keys().hasOnly(['name','phone','email','car','product','productId','page','note','createdMs','createdAt','status'])
                     && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 300
                     && request.resource.data.phone is string && request.resource.data.phone.size() <= 20
                     && request.resource.data.email is string && request.resource.data.email.size() <= 300
                     && request.resource.data.car is string && request.resource.data.car.size() <= 300
                     && request.resource.data.product is string && request.resource.data.product.size() <= 300
-                    && request.resource.data.page is string && request.resource.data.page.size() <= 500;
+                    && request.resource.data.page is string && request.resource.data.page.size() <= 500
+                    && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 1000;
       allow read, update, delete: if isAdmin();
     }
   }

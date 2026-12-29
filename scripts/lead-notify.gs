@@ -29,6 +29,7 @@ function doPost(e) {
     const clean = {};
     FIELDS.forEach(k => { clean[k] = String(lead[k] || '').trim().slice(0, 300); });
     if (!clean.name || !/^05\d{8}$/.test(clean.phone)) return json({ ok: false, error: 'invalid' });
+    clean.note = String(lead.note || '').trim().slice(0, 1000);
     clean.page = String(lead.page || '').slice(0, 300);
     const props = PropertiesService.getScriptProperties();
     // only a Firestore-style id, so the link can't be pointed anywhere else
@@ -70,6 +71,7 @@ function leadText(l) {
     'אימייל: ' + l.email,
     'רכב: ' + l.car,
     'מוצר: ' + l.product,
+    l.note ? 'הערות: ' + l.note : '',
     l.page ? 'עמוד: ' + l.page : '',
     l.link ? '\nלכרטיס הפנייה בלוח הניהול:\n' + l.link : ''
   ].filter(Boolean).join('\n');
@@ -79,10 +81,10 @@ function logToSheet(l) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) return; // script not bound to a sheet: skip logging
   const sh = ss.getSheetByName('לידים') || ss.insertSheet('לידים');
-  if (sh.getLastRow() === 0) sh.appendRow(['תאריך', 'שם', 'נייד', 'אימייל', 'רכב', 'מוצר', 'עמוד', 'כרטיס בלוח הניהול']);
-  else if (!sh.getRange(1, 8).getValue()) sh.getRange(1, 8).setValue('כרטיס בלוח הניהול');
+  if (sh.getLastRow() === 0) sh.appendRow(['תאריך', 'שם', 'נייד', 'אימייל', 'רכב', 'מוצר', 'עמוד', 'כרטיס בלוח הניהול', 'הערות']);
+  else [[8, 'כרטיס בלוח הניהול'], [9, 'הערות']].forEach(([c, t]) => { if (!sh.getRange(1, c).getValue()) sh.getRange(1, c).setValue(t); });
   // leading apostrophe keeps the phone's leading 0 and stops formula injection
-  sh.appendRow([new Date(), safe(l.name), "'" + l.phone, safe(l.email), safe(l.car), safe(l.product), l.page, l.link]);
+  sh.appendRow([new Date(), safe(l.name), "'" + l.phone, safe(l.email), safe(l.car), safe(l.product), l.page, l.link, safe(l.note)]);
 }
 
 function notifyEmail(l, to) {
@@ -114,6 +116,6 @@ const json = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType
 
 /** Run once from the editor to test email + WhatsApp without the site. */
 function testLead() {
-  const fake = { postData: { contents: JSON.stringify({ name: 'בדיקה', phone: '0501234567', email: 'test@example.com', car: 'Volkswagen Golf R Mk8', product: 'בדיקת מערכת', page: 'editor', leadId: 'test' }) } };
+  const fake = { postData: { contents: JSON.stringify({ name: 'בדיקה', phone: '0501234567', email: 'test@example.com', car: 'Volkswagen Golf R Mk8', product: 'בדיקת מערכת', note: 'בדיקת שדה ההערות', page: 'editor', leadId: 'test' }) } };
   console.log(doPost(fake).getContent());
 }

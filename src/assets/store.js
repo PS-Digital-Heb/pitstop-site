@@ -9,7 +9,7 @@
      orders     {number, createdMs, status, customer, items, totals, payment}  pitstop-orders
      settings/suppliers {shop:{name,phone,email,address}, list:{BRAND:{name,email,url,account,dropship}}}  pitstop-suppliers
                 (admin-only: who to order each brand from; orders keep per-brand progress in supplierOrders:{BRAND:{ms,ref}})
-     leads      {name, phone, email, car, product, productId, page, createdMs, status}  pitstop-leads
+     leads      {name, phone, email, car, product, productId, page, note?, createdMs, status}  pitstop-leads
                 ("לפרטים והזמנה" form; the doc id goes into the WhatsApp/email link admin.html#lead=<id>)
      news       {title, brand, dateMs, image, excerpt, body:[paragraphs], status:'draft'|'published'|'deleted', srcUrl, updatedMs}  pitstop-news
                 ("חדשות"; the public reads status=='published' only. New drafts arrive weekly in assets/news/inbox.json
@@ -137,7 +137,9 @@ const Store = (() => {
     const lead = {...clone(l), createdMs: Date.now(), status: 'pending'};
     if (mode === 'local'){ const all = ls.get(K.leads, []); const id = 'L' + lead.createdMs.toString(36); all.push({...lead, id}); ls.set(K.leads, all); return id; }
     const f = await firebase();
-    const ref = await f.db.collection('leads').add({...lead, createdAt: f.FV.serverTimestamp()});
+    const add = d => f.db.collection('leads').add({...d, createdAt: f.FV.serverTimestamp()});
+    // Rules published before the free-text field reject `note`: save the rest rather than lose the inquiry.
+    const ref = await add(lead).catch(e => { if (!lead.note || e.code !== 'permission-denied') throw e; const {note, ...rest} = lead; return add(rest); });
     return ref.id;
   }
   async function listLeads(){

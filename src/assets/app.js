@@ -1244,6 +1244,7 @@ function leadCard(l){
       ${row('אימייל', l.email?`<a class="ltr" href="mailto:${esc(l.email)}">${esc(l.email)}</a>`:'')}
       ${row('רכב', `<span dir="auto">${esc(l.car)}</span>`)}
       ${row('מוצר', p?`<a href="${pUrl(p.id)}" target="_blank" rel="noopener" dir="auto">${esc(l.product)}</a>`:`<span dir="auto">${esc(l.product)}</span>`)}
+      ${row('הערות', l.note?`<span dir="auto" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(l.note)}</span>`:'')}
       ${row('נשלח מ', l.page?`<a class="ltr small" href="${esc(l.page)}" target="_blank" rel="noopener">${esc(l.page.replace(/^https?:\/\/[^/]+/,'').replace(/^.*\//,'')||l.page)}</a>`:'')}
     </tbody></table>
     <footer>
@@ -1477,6 +1478,7 @@ function leadForm(p){
     <div class="field"><label for="lEmail">אימייל</label><input id="lEmail" name="email" type="email" autocomplete="email" dir="ltr" required></div>
     <div class="field"><label for="lCar">סוג הרכב</label><input id="lCar" name="car" dir="auto" value="${esc(leadCar())}" placeholder="יצרן, דגם ומנוע" required></div>
     <div class="field"><label for="lProd">פרטי המוצר</label><input id="lProd" name="product" dir="auto" value="${esc(`${p.name.includes(p.brand)?"":p.brand+" "}${p.name} (${sel.sku}), ${ils(sel.price)}`)}" readonly></div>
+    <div class="field"><label for="lNote">הערות או שאלות (לא חובה)</label><textarea id="lNote" name="note" rows="3" maxlength="1000" dir="auto" placeholder="כל מה שחשוב לכם שנדע"></textarea></div>
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div class="err" id="lErr" role="alert"></div>
     <button class="btn btn-red" type="submit">שליחת פרטים</button>
@@ -1498,6 +1500,7 @@ async function submitLead(f){
   const p = byId(f.dataset.id);
   const cut = (s, n) => String(s).slice(0, n);
   const lead = {name:cut(v('name'),300), phone, email:cut(v('email'),300), car:cut(v('car'),300), product:cut(v('product'),300), productId:p.id, page:cut(location.href,500)};
+  if (v('note')) lead.note = cut(v('note'),1000);
   try {
     // Save it for the dashboard's inquiries tab first; its id becomes the link in the WhatsApp/email notification.
     // If saving fails the notification still goes out, just without the link.
