@@ -6,7 +6,7 @@ A pitch/demo site that PitStop Digital is building for Pit-Stop, a motorsport pe
 
 ## Saving tokens (read first)
 
-- **Never read these whole:** `src/assets/vehicles.json` (2.3 MB), `src/assets/app.js` (~60 KB), `src/assets/data.js`, `package-lock.json`, `dist/`, `src/assets/kw/`. Use `grep -n` to find the spot, then read only those lines (`sed -n 'A,Bp'`).
+- **Never read these whole:** `src/assets/vehicles.json` (2.3 MB), `src/assets/kw/fit/`, `src/assets/app.js` (~60 KB), `src/assets/data.js`, `package-lock.json`, `dist/`, `src/assets/kw/`. Use `grep -n` to find the spot, then read only those lines (`sed -n 'A,Bp'`).
 - Don't re-read files you just edited, and don't open screenshots or images unless the task is visual.
 - Keep replies to the owner short: the result, the link, and any question.
 
@@ -49,7 +49,14 @@ No tests or linter. Verify with `npm run build` and the dev server.
 
 ## KW imports
 
-Scripts in `scripts/kw/` (`scrape.py` then `convert.py` for `vehicles.json`); full procedure in the `pitstop-kw-import` skill. Price = KW UK excl. VAT x 4.4 x 1.18, rounded up to the next 5 shekels. If the cloud is blocked from the KW host, fetch from the owner's Mac.
+Scripts in `scripts/kw/`; procedure in the `pitstop-kw-import` skill. Price = KW UK excl. VAT x 4.4 x 1.18, rounded up to the next 5 shekels. If the cloud is blocked from the KW host, fetch from the owner's Mac.
+
+- `scrape.py` + `convert.py`: `vehicles.json`. `accessories.py`: suspension accessories (universal products with `variants`).
+- **Suspension catalogue** (all of "Suspension technology" except accessories): `suspension_fetch.py <cache.sqlite>` (resumable, ~35 min, 80k light requests; keep the cache outside the repo) then `suspension_build.py <cache.sqlite>`. Hebrew copy and note translation: `suspension_he.py`.
+  - One product per KW family in `data.js` (block `<kw-suspension-families>`, each with a `kw` field, `isKw(p)` in `app.js`). Part numbers, prices and attributes per car are in `src/assets/kw/fit/<make>.json`, loaded only for the visitor's make. Never read those files whole.
+  - Lowering, axle loads and notes differ per car for the same part number, so always read them through the car, never from the family.
+  - A KW cart line keeps its own `v:{sku,label,price}` snapshot.
+- **Catalogue/results page** (`Products()`): layout after the KW store: grey overview panel with the category tree (`KW_TREE`) once a car is picked, then tree + filters beside a product grid. Open category is in the URL (`?g=low.coil`).
 
 ## Deploy
 

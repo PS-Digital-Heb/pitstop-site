@@ -5,8 +5,8 @@ const ils = n => '₪' + n.toLocaleString('en-US');
 const byId = id => P.find(p => p.id === id);
 // Pages built from data.js exist as static files (product-<id>.html, category-<key>.html).
 // Products and categories added later in the admin dashboard use the generic pages with a query string.
-// KW store imports (data.js block <kw-suspension-accessories>) are added to a saved catalogue that predates them.
-const IMPORTED = JSON.parse(JSON.stringify(P.filter(p => p.universal && /^kw-/.test(p.id))));
+// KW store imports (data.js blocks <kw-suspension-accessories> and <kw-suspension-families>) are added to a saved catalogue that predates them.
+const IMPORTED = JSON.parse(JSON.stringify(P.filter(p => (p.universal || p.kw) && /^kw-/.test(p.id))));
 const BASE_P = new Set(P.map(p => p.id)), BASE_C = new Set(Object.keys(CATS));
 const pUrl = id => BASE_P.has(id) ? `product-${id}.html` : `product.html?id=${encodeURIComponent(id)}`;
 const cUrl = k => BASE_C.has(k) ? `category-${k}.html` : `category.html?cat=${encodeURIComponent(k)}`;
@@ -14,7 +14,8 @@ const qs = k => { try { return new URLSearchParams(location.search).get(k); } ca
 // Replace the catalogue in place (P and CATS are consts that the whole file reads).
 function applyCatalog(c){
   if (!c || !Array.isArray(c.products) || !Array.isArray(c.cats)) return false;
-  P.splice(0, P.length, ...c.products);
+  // the invented demo coilovers were replaced by the real KW catalogue; drop them from older saved catalogues
+  P.splice(0, P.length, ...c.products.filter(p => p.id !== 'kw-v3' && p.id !== 'st-xta'));
   IMPORTED.forEach(x => { if (!P.some(p => p.id === x.id)) P.push(JSON.parse(JSON.stringify(x))); });
   Object.keys(CATS).forEach(k => delete CATS[k]);
   c.cats.forEach(([k, v]) => { CATS[k] = v; });
@@ -23,7 +24,7 @@ function applyCatalog(c){
 const catalogNow = () => ({products: JSON.parse(JSON.stringify(P)), cats: Object.entries(CATS).map(([k,v]) => [k, {...v}])});
 const SEED = catalogNow();   // data.js as shipped
 applyCatalog(Store.cachedCatalog());
-const bd = s => String(s).replace(/[A-Za-z0-9][A-Za-z0-9 .+\-]*[A-Za-z0-9+]/g, m=>`<bdi>${m}</bdi>`);
+const bd = s => String(s).replace(/[A-Za-z0-9](?:[A-Za-z0-9 .+\-]|&amp;|&(?!\w+;))*[A-Za-z0-9+]/g, m=>`<bdi>${m}</bdi>`);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- product illustrations (inline SVG) ---------- */
@@ -163,6 +164,7 @@ const photo = (src, alt='') => `<div class="tile photo"><img src="${src}" alt="$
 const shot = (p, variant='') => p.img && p.img.length ? photo(p.img[0], p.name) : art(p.art, variant);
 const priceTag = p => (p.fromPrice?'<small class="from">החל מ-</small>':'') + `<span class="price">${ils(p.price)}</span>`;
 const variantOf = (p, sku) => (p.variants||[]).find(v=>v.sku===sku);
+const cartVar = i => i.v || variantOf(byId(i.id), i.variant);   // KW families keep the chosen part number (sku, label, price) on the cart line
 
 const ICON = {
   chip:'<rect x="12" y="12" width="20" height="20" rx="2"/><path d="M17 12V6M22 12V6M27 12V6M17 38v-6M22 38v-6M27 38v-6M12 17H6M12 22H6M12 27H6M38 17h-6M38 22h-6M38 27h-6"/>',
@@ -228,7 +230,7 @@ function card(p){
     <div class="body">
       <span class="brand">${p.brand}</span>
       <h3>${bd(p.name)}</h3>
-      <span class="fitline">${p.universal?'אביזר אוניברסלי למתלים':fits}</span>
+      <span class="fitline">${p.universal?'אביזר אוניברסלי למתלים':p.kw?'לפי רכב, מק״ט מדויק':fits}</span>
       <div class="foot"><span>${priceTag(p)}${p.was?`<span class="was">${ils(p.was)}</span>`:''}</span>${p.hp?`<span class="gain ltr">+${p.hp} HP</span>`:''}</div>
       <span class="card-cta">לפרטים ולהזמנה</span>
     </div></a>`;
@@ -329,7 +331,7 @@ function Home(){
       <h1 class="display h1 hv-in" style="margin-top:20px;--d:.25s">הרכב שלך.<br><span class="red">רק חזק יותר.</span></h1>
       <p class="lead hv-in" style="--d:.4s">חלקי ביצועים מקוריים מהמותגים המובילים בעולם, עם התאמה מדויקת לרכב שלך ומשלוח עד הבית לכל הארץ.</p>
       <div class="hero-ctas hv-in" style="--d:.55s"><a class="btn btn-red" href="products.html">לקטלוג המוצרים <span class="arrow">←</span></a><a class="btn btn-ghost" href="#finder" data-go-finder>חיפוש לפי רכב</a></div>
-      <a class="hv-promo hv-in" style="--d:.7s" href="product-st-xta.html"><i class="dot" aria-hidden="true"></i><span>סוף עונה: 15% הנחה על מתלי <bdi>ST XTA</bdi></span></a>
+      <a class="hv-promo hv-in" style="--d:.7s" href="category-suspension.html"><i class="dot" aria-hidden="true"></i><span>חדש: כל קטלוג המתלים של KW ו-ST, עם התאמה מדויקת לרכב שלכם</span></a>
     </div>
     <div class="hv-bar"><div class="wrap hv-bar-in">
       <div class="hero-meta">
@@ -349,7 +351,7 @@ function Home(){
   <section class="block wrap">
     <div class="promos">
       <a class="promo" href="product-apr-stage1.html"><span class="tag">חדש</span><div class="art"><svg viewBox="0 0 400 300">${ART.ecu()}</svg></div><h3>APR Stage 1<br>ל-Golf R Mk8</h3><p>עד 386 כ״ס לפי נתוני APR, בלי חלקי חומרה נוספים.</p></a>
-      <a class="promo" href="product-st-xta.html"><span class="tag">מבצע</span><div class="art"><svg viewBox="0 0 400 300">${ART['coilover-st']()}</svg></div><h3>סוף עונה:<br>15% על ST XTA</h3><p>מתלי כיוונון עם קמבר מתכוונן, עד גמר המלאי.</p></a>
+      <a class="promo" href="category-suspension.html"><span class="tag">חדש</span><div class="art"><svg viewBox="0 0 400 300">${ART['coilover-st']()}</svg></div><h3>כל המתלים<br>של KW ו-ST</h3><p>בוחרים רכב ומקבלים מק״ט ומחיר מדויקים, לפי נתוני היצרן.</p></a>
       <a class="promo" href="contact.html"><span class="tag">ייבוא</span><div class="art"><svg viewBox="0 0 400 300">${ART.turbo()}</svg></div><h3>לא מצאתם<br>את החלק?</h3><p>מייבאים ישירות מהיצרן לפי דרישה, עד הבית.</p></a>
     </div>
   </section>
@@ -414,58 +416,168 @@ function homeGrid(){
   return sets[state.homeTab].slice(0,4).map(card).join('');
 }
 
+/* ---------- KW suspension catalogue + results page (layout after the KW store) ----------
+   Product families (KW V3, ST XA...) are normal P entries with a `kw` block: {pg, use, att, n}.
+   Exact part numbers per car live in assets/kw/fit/<make>.json (built by scripts/kw/suspension_build.py),
+   fetched only when a visitor has a vehicle of that make:
+   {t:[strings], f:[family ids], s:[[sku, familyIdx, price, {att:stringIdx}]...], c:{carId:[index into s...]}} */
+const KW_ATT = {line:'סדרה', low:'הנמכה ק׳/א׳ (מ״מ)', up:'הגבהה', lvl:'שינוי גובה ק׳/א׳', pos:'מיקום', damp:'כיוון שיכוך', mat:'חומר', appr:'תקינה', ver:'גרסה',
+  edc:'רכב עם בולמים אלקטרוניים', dia:'קוטר בולם קדמי (מ״מ)', rear:'סוג סרן אחורי', ax:'עומס סרנים ק׳/א׳ (ק״ג)', yr:'שנות ייצור', set:'אופי', adj:'כיוון גובה ק׳/א׳', del:'תכולת הערכה', note:'הערה', cnote:'הערת התאמה', ref:'חשוב לדעת'};
+const KW_CARD = ['line','low','up','lvl','pos','damp','mat'], KW_FILTERS = ['damp','line','mat','up','pos','appr','ver'];
+const KW_KINDS = {
+  coil:{name:'מתלי כיוונון', desc:'מתלי כיוונון (קויל-אובר) הם השדרוג המבוקש ביותר לשלדה: גובה הרכב מתכוונן לפי הטעם שלכם, ובחלק מהסדרות גם השיכוך, בריבאונד ובקומפרשן. יש כאן הכול, מסט נוח ליומיום ועד סט קלאבספורט עם תושבות עליונות לימי מסלול.'},
+  spring:{name:'קפיצים ומתלים ספורטיביים', desc:'קפיצי הנמכה הם הכניסה הנכונה לעולם המתלים: הם עובדים עם הבולמים המקוריים, מנמיכים את הרכב ומחדדים את ההיגוי. קפיצים מתכווננים מוסיפים שליטה בגובה, ומתלה ספורטיבי מלא מגיע עם בולמים וקפיצים שכוילו יחד.'},
+  hls:{name:'מערכות הרמה הידראוליות', desc:'מערכת HLS מרימה את הרכב בלחיצת כפתור תוך שניות. כך נהנים מהנמכה מלאה, ועדיין עוברים פסי האטה, רמפות וכניסות לחניון בלי לשפשף.'},
+  shock:{name:'בולמי זעזועים', desc:'הבולם קובע איך הרכב מרגיש: הוא מרסן את תנועת הקפיץ, מצמיד את הגלגל לכביש ומשפר יציבות, היגוי ובלימה. מתאים להחלפת בולמים עייפים או לשדרוג לצד קפיצי הנמכה.'},
+  spacer:{name:'ערכות הגבהה לקפיצים', desc:'ערכות הגבהה מפצות על עומס קבוע או גרירה ומחזירות לרכב מרווח גחון. הן יושבות על הקפיצים המקוריים, והנסיעה נשארת בטוחה ונוחה.'}};
+const KW_TREE = [['low','הנמכה',[['coil',[160]],['spring',[162]],['hls',[293]],['shock',[163,391]]]], ['oe','תחליפי מקור',[['coil',[160]],['shock',[163,391]],['hls',[293]]]],
+  ['lift','הגבהה',[['coil',[160,383]],['spacer',[161]]]], ['race','מירוצים',[['coil',[160]]]]];
+const KW_INTRO = 'מחפשים מתלי כיוונון, קפיצי הנמכה, מתלה ספורטיבי, בולמי זעזועים או ערכת הגבהה? כאן נמצא כל היצע המתלים של KW ו-ST שמתאים בדיוק לרכב שלכם, לפי נתוני היצרן, עם מק״ט מדויק ומשלוח עד הבית.';
+const KW_FIT = {};                       // make -> data | 'loading' | 'error'
+const ks = {open:null, f:{}, more:null}; // open tree group, active filters {att:[values]}, open filter group
+const makeSlug = m => m.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const isKw = p => !!(p && p.kw);
+function loadKwFit(make){
+  if (KW_FIT[make]) return;
+  KW_FIT[make]='loading';
+  fetch(`assets/kw/fit/${makeSlug(make)}.json`).then(r=>{ if (r.status===404) return {t:[],f:[],s:[],c:{}}; if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d=>{ KW_FIT[make]=d; }).catch(()=>{ KW_FIT[make]='error'; }).then(kwRedraw);
+}
+function kwRedraw(){
+  if (PAGE==='products'||PAGE==='category') rerenderProducts();
+  else if (PAGE==='product' && $('#buy') && isKw(byId($('#buy').dataset.id))) render();
+}
+// Exact part numbers for the visitor's vehicle: Map(family id -> [{sku, price, a:{att:text}}]); null while loading.
+function kwForVeh(){
+  if (!state.veh) return null;
+  const d=KW_FIT[state.veh.make]; if (!d){ loadKwFit(state.veh.make); return null; } if (typeof d==='string') return null;
+  const m=new Map();
+  (d.c[state.veh.id]||[]).forEach(i=>{ const [sku,f,price,a]=d.s[i], id=d.f[f]; if (!byId(id)) return;
+    const o={}; for (const k in a) o[k]=d.t[a[k]]; if (!m.has(id)) m.set(id,[]); m.get(id).push({sku,price,a:o}); });
+  m.forEach(l=>l.sort((x,y)=>x.price-y.price));
+  return m;
+}
+const kwUniq = l => [...new Set(l.filter(Boolean))];
+// What tells part numbers of one family apart, as a readable label
+function kwLabels(list){
+  const keys=['edc','dia','rear','low','up','lvl','pos','ax','yr','damp','ver','set','appr','mat','cnote','note','del'].filter(k=>kwUniq(list.map(v=>v.a[k]||'—')).length>1);
+  if (keys.length>1&&keys.includes('del')) keys.splice(keys.indexOf('del'),1);
+  return list.map(v=>{ const l=keys.filter(k=>v.a[k]).map(k=>['cnote','note','del'].includes(k)?v.a[k]:`${KW_ATT[k]}: ${v.a[k]}`); return l.slice(0,3).join(' · ')||v.sku; });
+}
+const kwItem = (p, list) => { if (!isKw(p)) return {p, price:p.price, from:p.fromPrice, use:[], a:{}};
+  if (!list) return {p, price:p.price, from:true, use:p.kw.use, a:p.kw.att};
+  const a={}; Object.keys(KW_ATT).forEach(k=>{ const u=kwUniq(list.map(v=>v.a[k])); if (u.length) a[k]=u; });
+  return {p, list, price:list[0].price, from:list[0].price!==list[list.length-1].price, use:kwUniq(list.flatMap(v=>(v.a.use||'').split('|'))), a}; };
+const inGroup = (it, use, pgs) => isKw(it.p) && pgs.includes(it.p.kw.pg) && (!use || it.use.includes(use));
+const curGroup = () => { const g=qs('g'); if (!g) return null; if (g==='all') return {all:true, name:'כל המתלים'}; if (g==='acc') return {acc:true, name:'אביזרים וחלפים למתלים'}; const [u,k]=g.split('.'), t=KW_TREE.find(x=>x[0]===u); if (!t) return null;
+  if (!k) return {use:u, pgs:[160,161,162,163,293,294,361,383,384,391], name:t[1]}; const c=t[2].find(x=>x[0]===k); return c ? {use:u, pgs:c[1], key:k, name:KW_KINDS[k].name, parent:t[1]} : null; };
+const vals = (it, k) => k==='brand' ? [it.p.brand] : (it.a[k]||[]);
+
+function kwTree(items, g){
+  const plus = open => `<span class="kt-pm" aria-hidden="true">${open?'−':'+'}</span>`, chev='<span class="kt-ch" aria-hidden="true"></span>';
+  const count = (u,pgs)=>items.filter(it=>inGroup(it,u,pgs)).length;
+  const first = (KW_TREE.find(([u,,subs])=>subs.some(s=>count(u,s[1])))||[])[0];
+  const open = ks.open===null ? (g&&g.use)||first : ks.open;
+  return `<div class="kt">${KW_TREE.map(([u,n,subs])=>{ const rows=subs.map(([k,pgs])=>[k,count(u,pgs)]).sort((a,b)=>!a[1]-!b[1]), any=rows.some(r=>r[1]); if (!any) return `<div class="kt-g off"><span class="kt-h">${n}</span></div>`;
+    return `<div class="kt-g"><button class="kt-h" type="button" data-ktopen="${u}" aria-expanded="${open===u}">${n}${plus(open===u)}</button>
+      ${open===u?`<ul>${rows.filter(r=>r[1]).map(([k,c])=>`<li><a href="?g=${u}.${k}" data-kg="${u}.${k}" ${g&&g.use===u&&g.key===k?'aria-current="true"':''}><span>${KW_KINDS[k].name} <small>${c}</small></span>${chev}</a></li>`).join('')}
+        <li><a href="?g=${u}" data-kg="${u}" ${g&&g.use===u&&!g.key?'aria-current="true"':''}><span>הצגת הכול</span>${chev}</a></li>
+        ${rows.filter(r=>!r[1]).map(([k])=>`<li class="off"><span>${KW_KINDS[k].name}</span></li>`).join('')}</ul>`:''}</div>`; }).join('')}
+    <div class="kt-g"><a class="kt-h" href="?g=all" data-kg="all" ${g&&g.all?'aria-current="true"':''}>כל המתלים${chev}</a></div>
+    <div class="kt-g"><a class="kt-h kt-acc" href="?g=acc" data-kg="acc" ${g&&g.acc?'aria-current="true"':''}>אביזרים וחלפים למתלים${chev}</a></div></div>`;
+}
+function kcard(it){
+  const p=it.p, rows=KW_CARD.filter(k=>it.a[k]&&it.a[k].length).slice(0,4);
+  const b = p.badge ? `<span class="badge ${p.badge==='מבצע'?'sale':p.badge==='חדש'?'new':''}">${p.badge}</span>` : '';
+  return `<a class="kcard" href="${pUrl(p.id)}">
+    <div class="shot">${b}${shot(p)}</div>
+    <small class="sim">${isKw(p)?'(תמונה להמחשה)':''}</small>
+    <h3>${bd(p.name)}</h3>
+    ${rows.length?`<dl>${rows.map(k=>{ const v=it.a[k].length>2?`${it.a[k].length} אפשרויות`:it.a[k].join(' / '); return `<div><dt>${KW_ATT[k]}:</dt><dd title="${esc(v)}">${bd(esc(v))}</dd></div>`; }).join('')}</dl>`:`<p class="kshort">${bd(p.short||'')}</p>`}
+    <div class="kprice">${it.from?'<small class="from">החל מ-</small>':''}<span class="price">${ils(it.price)}</span><small>כולל מע״מ</small></div>
+    <span class="card-cta">למוצר</span></a>`;
+}
+
 function Products(){
-  const brands=[...new Set(P.map(p=>p.brand))];
-  // vehicle filter: exact fits first, then universal accessories (fit any car). If nothing fits,
-  // fall back to the whole category with an on-demand note, so a vehicle search never ends empty.
-  const base = P.filter(p=>(state.cat==='all'||p.cat===state.cat)&&(state.brand==='all'||p.brand===state.brand));
-  let list = state.car==='all' ? base : [...base.filter(p=>p.fit.includes(state.car)), ...base.filter(p=>p.universal)];
-  const fallback = state.veh && !base.some(p=>p.fit.includes(state.car));
-  if (fallback) list = base;
+  const veh=state.veh, fit=kwForVeh(), st=veh?KW_FIT[veh.make]:null, loading=veh&&st==='loading', failed=veh&&st==='error';
+  const inCat = p => state.cat==='all'||p.cat===state.cat;
+  let g = (state.cat==='all'||state.cat==='suspension') ? curGroup() : null;
+  // everything that fits: exact KW part numbers first, then our other parts by fit key, then universal accessories
+  const kwAll = veh ? (fit ? [...fit].map(([id,l])=>kwItem(byId(id),l)) : []) : P.filter(isKw).map(p=>kwItem(p));
+  const other = P.filter(p=>!isKw(p)&&inCat(p));
+  let rest = (state.car==='all' ? other : [...other.filter(p=>p.fit.includes(state.car)), ...other.filter(p=>p.universal)]).map(p=>kwItem(p));
+  const susp = state.cat==='all'||state.cat==='suspension';
+  let base = g&&g.acc ? rest.filter(it=>it.p.universal) : g ? kwAll.filter(it=>g.all||inGroup(it,g.use,g.pgs)) : [...(susp?kwAll:[]), ...rest];
+  const fallback = veh && !loading && !failed && !g && !(susp&&kwAll.length) && !other.some(p=>p.fit.includes(state.car));
+  if (fallback) base = other.map(p=>kwItem(p));
+  const facets = ['brand',...KW_FILTERS].map(k=>[k, kwUniq(base.flatMap(it=>vals(it,k))).sort((a,b)=>a.localeCompare(b,'he',{numeric:true}))]).filter(([k,v])=>v.length>1||(ks.f[k]||[]).length);
+  let list = base.filter(it=>Object.entries(ks.f).every(([k,v])=>!v.length||vals(it,k).some(x=>v.includes(x))));
   if (state.sort==='low') list=[...list].sort((a,b)=>a.price-b.price);
   if (state.sort==='high') list=[...list].sort((a,b)=>b.price-a.price);
-  if (state.sort==='hp') list=[...list].sort((a,b)=>(b.hp||0)-(a.hp||0));
-  const title = state.cat==='all' ? 'כל המוצרים' : CATS[state.cat].name;
+  if (state.sort==='hp') list=[...list].sort((a,b)=>(b.p.hp||0)-(a.p.hp||0));
+  const catName = state.cat==='all' ? 'כל המוצרים' : CATS[state.cat].name, title = g ? g.name : catName;
+  const overview = veh && susp && !g;                 // the "suspension technology" panel
+  const nf = Object.values(ks.f).reduce((s,v)=>s+v.length,0);
+  const home = state.cat==='all'?'products.html':cUrl(state.cat);
   return `
-  <div class="page-head"><div class="wrap">
-    <nav class="crumbs" aria-label="פירורי לחם"><a href="index.html">ראשי</a><span>/</span><a href="products.html">מוצרים</a>${state.cat!=='all'?`<span>/</span><span>${title}</span>`:''}</nav>
-    <span class="eyebrow">${state.cat==='all'?'הקטלוג':'קטגוריה'}</span>
-    <h1 class="display h1" style="margin-top:12px">${title}</h1>
-    <p class="lead" style="margin-top:12px">חלקי ביצועים מקוריים מ-${brands.length} מותגים, עם התאמה מדויקת לרכב ומשלוח עד הבית.</p>
-  </div></div>
   <div class="finder-band catalog-finder"><div class="wrap">${finder()}</div></div>
-  <div class="wrap catalog">
-    <aside class="filters" aria-label="סינון">
-      <div><h4>קטגוריה</h4><div class="fl">
-        <button type="button" data-cat="all" aria-pressed="${state.cat==='all'}">הכל <small>${P.length}</small></button>
-        ${Object.entries(CATS).map(([k,c])=>`<button type="button" data-cat="${k}" aria-pressed="${state.cat===k}">${c.name} <small>${P.filter(p=>p.cat===k).length}</small></button>`).join('')}
-      </div></div>
-      <div><h4>מותג</h4><div class="fl">
-        <button type="button" data-brand="all" aria-pressed="${state.brand==='all'}">כל המותגים</button>
-        ${brands.map(b=>`<button type="button" data-brand="${b}" aria-pressed="${state.brand===b}"><span class="ltr">${b}</span> <small>${P.filter(p=>p.brand===b).length}</small></button>`).join('')}
-      </div></div>
-    </aside>
-    <div>
-      <div class="toolbar">
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="muted">מציג ${list.length===1?'<b class="count">מוצר אחד</b>':`<b class="count">${list.length}</b> מוצרים`}</span>
-          ${state.veh?`<span class="chip">מתאים ל-<bdi>${esc(vehTag(state.veh))}</bdi> <button type="button" data-clearcar aria-label="ניקוי סינון רכב">✕</button></span>`:''}</div>
-        <div class="seg" role="group" aria-label="מיון">${[['rec','מומלץ'],['low','מחיר ↑'],['high','מחיר ↓'],['hp','תוספת כוח']].map(([k,v])=>`<button type="button" data-sort="${k}" aria-pressed="${state.sort===k}">${v}</button>`).join('')}</div>
+  <div class="wrap kres">
+    <div class="kbar"><nav class="crumbs" aria-label="פירורי לחם"><a href="index.html">ראשי</a>${veh?`<span>/</span><bdi>${esc(vehTag(veh))}</bdi>`:''}<span>/</span>${g?`<a href="${home}" data-kg="">${veh?'סקירת מוצרים':catName}</a>${g.parent?`<span>/</span><a href="?g=${g.use}" data-kg="${g.use}">${g.parent}</a>`:''}<span>/</span><span>${title}</span>`:`<span>${veh?'סקירת מוצרים':title}</span>`}</nav>
+      <button class="kfilter ${overview?'':'mob'}" type="button" data-kfilter aria-expanded="${!!ks.side}"><span aria-hidden="true">${ks.side?'−':'+'}</span>סינון${nf?` (${nf})`:''}</button></div>
+    ${veh?`<div class="kveh"><span>הרכב שלכם: <b><bdi>${esc(vehName(veh))}</bdi></b></span></div>`:''}
+    ${overview?`<section class="kover" aria-label="מתלים">
+      <img src="assets/kw/suspension.png" alt="" width="348" height="348">
+      <div class="kover-t"><h1>מתלים</h1><p>${bd(KW_INTRO)}</p></div>
+      ${loading?'<p class="kload" role="status">בודקים התאמה לרכב שלכם…</p>':failed?'<p class="kload">לא הצלחנו לטעון את נתוני ההתאמה. נסו לרענן את הדף.</p>':kwAll.length?kwTree(kwAll,g):`<p class="kload">ב-KW אין כרגע מתלים לרכב הזה. שלחו לנו פנייה ונבדוק ייבוא לפי דרישה: <span class="mono ltr">03-6884836</span></p>`}
+    </section>`:''}
+    <div class="kgrid">
+      <aside class="kside ${ks.side?'open':''}" aria-label="קטגוריות וסינון">
+        ${susp&&!overview?`<h2>מתלים</h2>${loading?'<p class="kload">טוען…</p>':kwTree(kwAll,g)}`:''}
+        ${facets.length?`<h4>מסננים נוספים</h4><div class="kt">${facets.map(([k,v])=>{ const on=ks.f[k]||[], open=ks.more===k||(on.length&&ks.more===null);
+          return `<div class="kt-g"><button class="kt-h" type="button" data-kfopen="${k}" aria-expanded="${!!open}">${k==='brand'?'מותג':KW_ATT[k]}<span class="kt-pm" aria-hidden="true">${open?'−':'+'}</span></button>
+          ${open?`<div class="kopts">${v.map(x=>`<label><input type="checkbox" data-kf="${k}" value="${esc(x)}" ${on.includes(x)?'checked':''}><span>${bd(esc(x))}</span><small>${base.filter(it=>vals(it,k).includes(x)).length}</small></label>`).join('')}</div>`:''}</div>`; }).join('')}</div>
+          ${nf?'<button class="link-arrow kclear" type="button" data-kfclear>ניקוי מסננים</button>':''}`:''}
+        <h4>קטגוריות</h4><div class="kt kcats"><div class="kt-g"><a class="kt-h" href="products.html" ${state.cat==='all'&&!g?'aria-current="true"':''}>כל המוצרים</a></div>${Object.entries(CATS).map(([k,c])=>`<div class="kt-g"><a class="kt-h" href="${cUrl(k)}" ${state.cat===k&&!g?'aria-current="true"':''}>${c.name}</a></div>`).join('')}</div>
+      </aside>
+      <div class="kmain" id="kmain">
+        <${overview?'h2':'h1'} class="kh">${overview?`כל המוצרים ל-<bdi>${esc(vehTag(veh))}</bdi>`:title}</${overview?'h2':'h1'}>
+        ${g&&g.key?`<p class="kdesc">${KW_KINDS[g.key].desc}</p>`:overview?'':`<p class="kdesc">${g&&g.acc?'מפתחות כיוון, צלחות קפיץ, גומיות ותושבות: חלקי מקור למתלי KW, ST ו-AP.':g?bd(KW_INTRO):'חלקי ביצועים מקוריים עם התאמה מדויקת לרכב ומשלוח עד הבית. בחרו רכב למעלה, ונציג רק את מה שמתאים לו.'}</p>`}
+        <div class="ktool"><span class="muted">${loading?'טוען…':list.length===1?'<b class="count">מוצר אחד</b>':`<b class="count">${list.length}</b> מוצרים`}</span>
+          <label>מיון לפי <select class="sel" id="kSort">${[['rec','מומלץ'],['low','מחיר: מהנמוך לגבוה'],['high','מחיר: מהגבוה לנמוך'],...(susp?[]:[['hp','תוספת כוח']])].map(([k,v])=>`<option value="${k}" ${state.sort===k?'selected':''}>${v}</option>`).join('')}</select></label></div>
+        ${fallback&&list.length ? `<div class="ondemand-note"><b class="ondemand-h">ייבוא לפי דרישה</b>עדיין אין באתר חלקים שהותאמו במיוחד ל-<bdi>${esc(vehName(veh))}</bdi>. אנחנו מייבאים ישירות מ-KW, ST, REMUS, APR ועוד, ורוב החלקים כאן זמינים גם לרכב שלכם. שלחו פנייה או התקשרו: <span class="mono ltr">03-6884836</span></div>` : ''}
+        ${list.length ? `<div class="kcards">${list.map(kcard).join('')}</div>` : loading ? '' : `<div class="empty">אין מוצרים שתואמים לסינון הזה. <button class="btn btn-ghost" type="button" data-kfclear style="margin-top:16px">ניקוי מסננים</button></div>`}
       </div>
-      ${fallback&&list.length ? `<div class="ondemand-note"><b class="ondemand-h">ייבוא לפי דרישה</b>עדיין אין באתר חלקים שהותאמו במיוחד ל-<bdi>${esc(vehName(state.veh))}</bdi>. אנחנו מייבאים ישירות מ-KW, ST, REMUS, APR ועוד, ורוב החלקים כאן זמינים גם לרכב שלכם. שלחו פנייה או התקשרו: <span class="mono ltr">03-6884836</span></div>` : ''}
-      ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty">${state.veh?`<b class="ondemand-h">ייבוא לפי דרישה</b>עדיין אין באתר חלקים מוכנים ל-<bdi>${esc(vehName(state.veh))}</bdi>${state.car==='none'?'':' בסינון הזה'}. אנחנו מייבאים ישירות מ-KW, ST, REMUS, APR ועוד, ורוב החלקים זמינים להזמנה לרכב שלכם. התקשרו: <span class="mono ltr">03-6884836</span><br>`:'אין מוצרים שתואמים לסינון הזה.'} <button class="btn btn-ghost" type="button" data-reset style="margin-top:16px">ניקוי כל הסינונים</button></div>`}
     </div>
   </div>`;
 }
+function kwGo(gv){ ks.f={}; ks.more=null; ks.open=null; ks.side=false; const u=new URL(location.href); gv?u.searchParams.set('g',gv):u.searchParams.delete('g'); history.pushState(null,'',u); app.innerHTML=Products(); window.scrollTo({top:Math.max(0,$('.kres').offsetTop-90)}); }
+window.addEventListener('popstate', ()=>{ if (PAGE==='products'||PAGE==='category'){ ks.f={}; ks.open=null; rerenderProducts(); } });
+
+// Buy-box part of a KW family page: pick the exact part number for the visitor's car
+function kwPick(p){
+  const veh=state.veh, fit=kwForVeh(), st=veh&&KW_FIT[veh.make];
+  if (!veh) return `<div class="kneed"><b>בחרו רכב כדי לקבל מק״ט ומחיר מדויקים</b><span>${p.kw.n===1?'מק״ט אחד':`${p.kw.n.toLocaleString('en-US')} מק״טים`} בסדרה הזו, כל אחד לרכב מסוים.</span></div>`;
+  if (st==='loading') return '<div class="kneed" role="status">בודקים התאמה לרכב שלכם…</div>';
+  if (st==='error') return '<div class="kneed">לא הצלחנו לטעון את נתוני ההתאמה. נסו לרענן את הדף.</div>';
+  const l=fit&&fit.get(p.id); if (!l) return `<div class="kneed"><b>הסדרה הזו לא זמינה ל-<bdi>${esc(vehTag(veh))}</bdi></b><a class="link-arrow" href="products.html">מה כן מתאים לרכב שלכם</a></div>`;
+  const lab=kwLabels(l);
+  return `<div class="field"><label for="kwSel">${l.length>1?'בחרו גרסה':'מק״ט'} ל-<bdi>${esc(vehName(veh))}</bdi></label>
+    <select class="sel" id="kwSel">${l.length>1?`<option value="">בחרו גרסה (${l.length})</option>`:''}${l.map((v,i)=>`<option value="${esc(v.sku)}">${l.length>1?esc(lab[i])+' · ':''}\u2066${esc(v.sku)}\u2069 · ${ils(v.price)}</option>`).join('')}</select>
+    <div class="err" id="varErr" role="alert"></div><div id="kwSpec">${l.length===1?kwSpec(l[0]):''}</div></div>`;
+}
+const kwSpec = v => `<table class="spec kspec"><tbody><tr><th>מק״ט</th><td class="mono"><bdi>${esc(v.sku)}</bdi></td></tr>${Object.keys(KW_ATT).filter(k=>v.a[k]&&k!=='line'&&k!=='ver').map(k=>`<tr><th>${KW_ATT[k]}</th><td>${esc(v.a[k]).split('\n').map(t=>/[א-ת]/.test(t)?bd(t):`<bdi>${t}</bdi>`).join('<br>')}</td></tr>`).join('')}</tbody></table>`;
+const kwSelected = () => { const s=$('#kwSel'), l=s&&(kwForVeh()||new Map()).get($('#buy').dataset.id); return l&&l.find(v=>v.sku===s.value); };
 
 function ProductPage(p){
-  const related = P.filter(x=>x.id!==p.id && (x.cat===p.cat || x.fit.some(f=>p.fit.includes(f)))).slice(0,4);
+  const fitNow = isKw(p) && kwForVeh();
+  const related = P.filter(x=>x.id!==p.id && (isKw(p) ? isKw(x)&&(fitNow?fitNow.has(x.id):x.kw.pg===p.kw.pg) : x.cat===p.cat || x.fit.some(f=>p.fit.includes(f)))).slice(0,4);
   const preset = p.fit.includes(state.car) ? state.car : '';
   return `
   <div class="wrap">
     <nav class="crumbs" aria-label="פירורי לחם" style="padding-top:28px"><a href="index.html">ראשי</a><span>/</span><a href="products.html">מוצרים</a><span>/</span><a href="${cUrl(p.cat)}">${CATS[p.cat]?CATS[p.cat].name:''}</a><span>/</span><span>${bd(p.name)}</span></nav>
     <div class="pp">
       <div class="gallery">
-        <div class="main" id="mainShot">${shot(p)}</div>
+        <div class="main" id="mainShot">${shot(p)}</div>${isKw(p)?'<small class="muted">התמונות להמחשה. המראה המדויק משתנה לפי הרכב.</small>':''}
         ${p.img ? (p.img.length>1 ? `<div class="thumbs">${p.img.map((src,i)=>`<button type="button" data-img="${i}" aria-pressed="${i===0}" aria-label="תמונה ${i+1}">${photo(src)}</button>`).join('')}</div>` : '') : `<div class="thumbs">
           <button type="button" data-shot="" aria-pressed="true" aria-label="תמונה ראשית">${art(p.art)}</button>
           <button type="button" data-shot="v-glow" aria-pressed="false" aria-label="תאורה חמה">${art(p.art,'v-glow')}</button>
@@ -473,15 +585,16 @@ function ProductPage(p){
         </div>`}
       </div>
       <div class="info">
-        <div class="brandrow"><span class="b">${p.brand}</span><span class="sku ltr">${p.sku}</span>${p.badge?`<span class="badge ${p.badge==='מבצע'?'sale':p.badge==='חדש'?'new':''}">${p.badge}</span>`:''}</div>
+        <div class="brandrow"><span class="b">${p.brand}</span>${p.sku?`<span class="sku ltr">${p.sku}</span>`:''}${p.badge?`<span class="badge ${p.badge==='מבצע'?'sale':p.badge==='חדש'?'new':''}">${p.badge}</span>`:''}</div>
         <h1>${bd(p.name)}</h1>
         <p class="model">${p.model}</p>
         ${p.hp?`<div class="gains"><div><b>+${p.hp}</b><span>כ״ס</span></div><div><b>+${p.nm}</b><span>Nm מומנט</span></div></div>`:''}
         <p style="margin:0 0 22px;color:var(--ink-2)">${p.short}</p>
+        ${isKw(p)&&!state.veh?`<div class="kfind">${finder()}</div>`:''}
         <form class="buybox" id="buy" data-id="${p.id}">
           <div><span id="ppPrice">${priceTag(p)}</span>${p.was?`<span class="was">${ils(p.was)}</span>`:''} <span class="vat">כולל מע״מ</span></div>
-          <span class="stock ${p.stock?'':'order'}">${p.stock?'במלאי, נשלח תוך 1–3 ימי עסקים':'בהזמנה מיוחדת, אספקה תוך 10–14 ימי עסקים'}</span>
-          ${p.universal ? (p.variants ? `<div class="field"><label for="varSel">גרסה</label>
+          <span class="stock ${p.stock?'':'order'}">${p.stock?'במלאי, נשלח תוך 1–3 ימי עסקים':isKw(p)?'בהזמנה מיוחדת מ-KW, זמן האספקה יאושר לפי המק״ט':'בהזמנה מיוחדת, אספקה תוך 10–14 ימי עסקים'}</span>
+          ${isKw(p) ? kwPick(p) : p.universal ? (p.variants ? `<div class="field"><label for="varSel">גרסה</label>
             <select class="sel" id="varSel"><option value="">בחרו גרסה (${p.variants.length})</option>${p.variants.map(v=>`<option value="${v.sku}">${esc(v.label)} · ${ils(v.price)}</option>`).join('')}</select>
             <div class="err" id="varErr" role="alert"></div></div>` : '') : `<div class="field"><label for="fitSel">התאמה לרכב</label>
             <select class="sel" id="fitSel"><option value="">בחרו את הרכב שלכם</option>${p.fit.map(k=>`<option value="${k}" ${preset===k?'selected':''}>${carName(k)}</option>`).join('')}</select>
@@ -508,10 +621,10 @@ function ProductPage(p){
       <div><h3 class="display h3" style="margin-bottom:14px">מה מקבלים</h3><ul class="facts" style="margin:0">${p.features.map(f=>`<li>${f}</li>`).join('')}</ul></div>
     </div>
     <div class="ppanel" data-panel="s" hidden>
-      <table class="spec"><tbody><tr><th>מק״ט</th><td class="mono ltr">${p.variants?`${p.variants.length} מק״טים, לפי גרסה`:p.sku}</td></tr><tr><th>מותג</th><td>${p.brand}</td></tr>${p.specs.map(([k,v])=>`<tr><th>${k}</th><td>${bd(v)}</td></tr>`).join('')}</tbody></table>${p.variants?`<table class="spec vars"><thead><tr><th>מק״ט</th><th>גרסה</th><th>מחיר</th></tr></thead><tbody>${p.variants.map(v=>`<tr><td class="mono ltr">${v.sku}</td><td>${bd(v.label)}</td><td class="mono">${ils(v.price)}</td></tr>`).join('')}</tbody></table>`:'<div></div>'}
+      <table class="spec"><tbody><tr><th>מק״ט</th><td class="${p.kw?"":"mono ltr"}">${p.kw?`${p.kw.n} מק״טים, לפי רכב`:p.variants?`${p.variants.length} מק״טים, לפי גרסה`:p.sku}</td></tr><tr><th>מותג</th><td>${p.brand}</td></tr>${p.specs.map(([k,v])=>`<tr><th>${k}</th><td>${bd(v)}</td></tr>`).join('')}</tbody></table>${p.variants?`<table class="spec vars"><thead><tr><th>מק״ט</th><th>גרסה</th><th>מחיר</th></tr></thead><tbody>${p.variants.map(v=>`<tr><td class="mono ltr">${v.sku}</td><td>${bd(v.label)}</td><td class="mono">${ils(v.price)}</td></tr>`).join('')}</tbody></table>`:'<div></div>'}
     </div>
     <div class="ppanel" data-panel="f" hidden>
-      ${p.universal?`<p>אביזר אוניברסלי: הוא לא נבחר לפי דגם הרכב אלא לפי סוג המתלים שמותקנים אצלכם. שלחו לנו את מספר הסדרה של המתלים או צילום של החלק הישן, ונוודא שהגרסה מתאימה לפני ההזמנה.</p>`:`<ul class="fitlist">${p.fit.map(k=>`<li>${carName(k)}<span>✓ מתאים</span></li>`).join('')}</ul>`}
+      ${p.kw?`<p>הסדרה מתאימה ל-${p.kw.cars.toLocaleString('en-US')} גרסאות רכב ברשימה של KW. בחרו רכב, והעמוד יציג את המק״ט, המחיר ונתוני ההנמכה המדויקים שלו.</p>${p.kw.makes?`<p class="ltr" style="text-align:start">${p.kw.makes.join(' · ')}</p>`:''}`:p.universal?`<p>אביזר אוניברסלי: הוא לא נבחר לפי דגם הרכב אלא לפי סוג המתלים שמותקנים אצלכם. שלחו לנו את מספר הסדרה של המתלים או צילום של החלק הישן, ונוודא שהגרסה מתאימה לפני ההזמנה.</p>`:`<ul class="fitlist">${p.fit.map(k=>`<li>${carName(k)}<span>✓ מתאים</span></li>`).join('')}</ul>`}
       <p class="muted">לא מוצאים את הרכב שלכם? חלקים רבים זמינים בייבוא לפי דרישה. התקשרו אלינו: <span class="mono ltr">03-6884836</span></p>
     </div>
 
@@ -658,7 +771,7 @@ function startHeroVideo(){
 const TEST_CARDS = {ok:'4242 4242 4242 4242', declined:'4000 0000 0000 0002'};
 const SHIP_FEE = 49;
 const co = {delivery:'ship', done:null};
-const cartLines = () => cart.map(i=>{ const p=byId(i.id); const v=variantOf(p,i.variant), base=v?v.price:p.price; const unit=base+(i.install?p.installPrice:0);
+const cartLines = () => cart.map(i=>{ const p=byId(i.id); const v=cartVar(i), base=v?v.price:p.price; const unit=base+(i.install?p.installPrice:0);
   return {id:p.id, name:p.name, brand:p.brand, sku:(v?v.sku:p.sku)||'', variant:v?v.label:'', car:i.car, carLabel:CARS[i.car]?carName(i.car):(v?v.label:''), qty:i.qty, price:base, install:!!i.install, installPrice:i.install?p.installPrice:0, line:unit*i.qty}; });
 const cartTotals = () => { const subtotal=cartLines().reduce((s,l)=>s+l.line,0); const shipping = co.delivery==='ship' && subtotal<500 ? SHIP_FEE : 0; return {subtotal, shipping, total:subtotal+shipping}; };
 const digits = s => String(s||'').replace(/\D/g,'');
@@ -1336,7 +1449,7 @@ function renderCart(){
   const items = $('#cartItems'), foot = $('#cartFoot');
   if (!cart.length){ items.innerHTML = `<div class="empty" style="margin-top:12px">הסל ריק כרגע.<br><a class="link-arrow" href="products.html" data-close style="display:inline-block;margin-top:12px">למוצרים</a></div>`; foot.innerHTML=''; return; }
   let total=0;
-  items.innerHTML = cart.map((i,idx)=>{ const p=byId(i.id); const v=variantOf(p,i.variant), unit=v?v.price:p.price; const line=unit*i.qty; total+=line;
+  items.innerHTML = cart.map((i,idx)=>{ const p=byId(i.id); const v=cartVar(i), unit=v?v.price:p.price; const line=unit*i.qty; total+=line;
     return `<div class="ci"><div class="shot">${shot(p)}</div><div>
       <h4>${bd(p.name)}</h4><small>${v?bd(esc(v.label))+' · <span class="mono ltr">'+v.sku+'</span>':CARS[i.car]?carName(i.car):'<span class="mono ltr">'+p.sku+'</span>'}</small>
       <div class="row"><span class="mono">${i.qty} × ${ils(unit)}</span><button class="rm" type="button" data-rm="${idx}">הסרה</button></div></div></div>`; }).join('');
@@ -1356,13 +1469,14 @@ function leadCar(){
   const k = $('#fitSel') && $('#fitSel').value; return k ? carName(k).replace(/<[^>]+>/g,'') : '';
 }
 function leadForm(p){
+  const sel = kwSelected() || {sku:p.sku||'לפי רכב', price:p.price};
   return `<form class="form lead-form" id="leadForm" data-id="${p.id}" novalidate>
-    <div class="lead-prod"><div class="shot">${art(p.art)}</div><div><b>${bd(p.name)}</b><small><span class="mono ltr">${p.sku}</span> · ${ils(p.price)}</small></div></div>
+    <div class="lead-prod"><div class="shot">${shot(p)}</div><div><b>${bd(p.name)}</b><small><span class="mono ltr">${sel.sku}</span> · ${ils(sel.price)}</small></div></div>
     <div class="field"><label for="lName">שם מלא</label><input id="lName" name="name" autocomplete="name" required></div>
     <div class="field"><label for="lPhone">נייד</label><input id="lPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="050-0000000" required></div>
     <div class="field"><label for="lEmail">אימייל</label><input id="lEmail" name="email" type="email" autocomplete="email" dir="ltr" required></div>
     <div class="field"><label for="lCar">סוג הרכב</label><input id="lCar" name="car" dir="auto" value="${esc(leadCar())}" placeholder="יצרן, דגם ומנוע" required></div>
-    <div class="field"><label for="lProd">פרטי המוצר</label><input id="lProd" name="product" dir="auto" value="${esc(`${p.name.includes(p.brand)?"":p.brand+" "}${p.name} (${p.sku}), ${ils(p.price)}`)}" readonly></div>
+    <div class="field"><label for="lProd">פרטי המוצר</label><input id="lProd" name="product" dir="auto" value="${esc(`${p.name.includes(p.brand)?"":p.brand+" "}${p.name} (${sel.sku}), ${ils(sel.price)}`)}" readonly></div>
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div class="err" id="lErr" role="alert"></div>
     <button class="btn btn-red" type="submit">שליחת פרטים</button>
@@ -1417,8 +1531,12 @@ document.addEventListener('click', e=>{
   if (t.dataset.hometab){ state.homeTab=t.dataset.hometab; $$('[data-hometab]').forEach(b=>b.setAttribute('aria-selected', b===t)); $('#homeGrid').innerHTML=homeGrid(); }
   if (t.dataset.cat){ location.href = t.dataset.cat==='all' ? 'products.html' : cUrl(t.dataset.cat); }
   if (t.dataset.sort){ state.sort=t.dataset.sort; rerenderProducts(); }
-  if (t.dataset.brand){ state.brand=t.dataset.brand; rerenderProducts(); }
-  if ('clearcar' in t.dataset){ setVeh(null); if (PAGE==='products'||PAGE==='category') rerenderProducts(); else { const f=$('#finder'); if (f) f.outerHTML=finder(); } }
+  if (t.dataset.kg!==undefined){ e.preventDefault(); kwGo(t.dataset.kg); }
+  if (t.dataset.ktopen){ const now=$(`[data-ktopen="${t.dataset.ktopen}"]`).getAttribute('aria-expanded')==='true'; ks.open=now?'':t.dataset.ktopen; rerenderProducts(); $(`[data-ktopen="${t.dataset.ktopen}"]`).focus({preventScroll:true}); }
+  if (t.dataset.kfopen){ const now=t.getAttribute('aria-expanded')==='true'; ks.more=now?'':t.dataset.kfopen; rerenderProducts(); const b=$(`[data-kfopen="${t.dataset.kfopen}"]`); if (b) b.focus({preventScroll:true}); }
+  if ('kfclear' in t.dataset){ ks.f={}; ks.more=null; rerenderProducts(); }
+  if ('kfilter' in t.dataset){ ks.side=!ks.side; rerenderProducts(); if (ks.side) $('.kside').scrollIntoView({behavior:'smooth',block:'start'}); }
+  if ('clearcar' in t.dataset){ setVeh(null); ks.f={}; ks.open=null; if (PAGE==='products'||PAGE==='category') rerenderProducts(); else { const f=$('#finder'); if (f) f.outerHTML=finder(); } }
   if ('reset' in t.dataset){ state.brand='all'; setVeh(null); location.href='products.html'; }
   if ('goFinder' in t.dataset){ if (!$('#finder')) { location.href='index.html#finder'; return; } setTimeout(()=>{ const f=$('#finder'); if (f){ f.scrollIntoView({behavior:'smooth',block:'center'}); $('#fMake').focus({preventScroll:true}); } },60); }
   if (t.dataset.img!==undefined){ const p=byId($('#buy').dataset.id); $('#mainShot').innerHTML=photo(p.img[+t.dataset.img], p.name); $$('[data-img]').forEach(b=>b.setAttribute('aria-pressed', b===t)); }
@@ -1447,6 +1565,9 @@ document.addEventListener('change', e=>{
   if (t.id==='fMake'){ const md=$('#fModel'), en=$('#fEngine'); md.innerHTML=modelOptions(t.value); md.disabled=!t.value; en.innerHTML=engineOptions(); en.disabled=true; $('#fErr').textContent=''; }
   if (t.id==='fModel'){ const en=$('#fEngine'); en.innerHTML=engineOptions($('#fMake').value, t.value); en.disabled=!t.value; $('#fErr').textContent=''; }
   if (t.id==='fEngine'){ $('#fErr').textContent=''; }
+  if (t.id==='kSort'){ state.sort=t.value; rerenderProducts(); }
+  if (t.dataset.kf){ const k=t.dataset.kf, on=ks.f[k]||[]; ks.f[k]=t.checked?[...on,t.value]:on.filter(x=>x!==t.value); ks.more=k; rerenderProducts(); }
+  if (t.id==='kwSel'){ $('#varErr').textContent=''; const v=kwSelected(); $('#kwSpec').innerHTML=v?kwSpec(v):''; $('#ppPrice').innerHTML = v ? `<span class="price">${ils(v.price)}</span>` : priceTag(byId($('#buy').dataset.id)); }
   if (t.id==='fitSel'){ $('#fitErr').textContent=''; }
   if (t.id==='varSel'){ $('#varErr').textContent=''; const p=byId($('#buy').dataset.id), v=variantOf(p,t.value); $('#ppPrice').innerHTML = v ? `<span class="price">${ils(v.price)}</span>` : priceTag(p); }
 });
@@ -1458,15 +1579,21 @@ document.addEventListener('submit', e=>{
     if (need){ $('#fErr').textContent=need[1]; $('#'+need[0]).focus(); return; }
     if (!VEH){ hydrateFinder(); return; }
     const v=pickVehicle($('#fMake').value, $('#fModel').value, $('#fEngine').value); if (!v){ $('#fErr').textContent='בחרו מנוע'; return; }
-    setVeh(v); state.brand='all';
-    if (PAGE==='products'||PAGE==='category') rerenderProducts(); else location.href='products.html';
+    setVeh(v); ks.f={}; ks.open=null; ks.more=null;
+    if (PAGE==='products'||PAGE==='category'){ const u=new URL(location.href); u.searchParams.delete('g'); history.replaceState(null,'',u); rerenderProducts(); $('.kres').scrollIntoView({behavior:'smooth'}); }
+    else if (PAGE==='product' && isKw(byId($('#buy').dataset.id))) render(); else location.href='products.html';
   }
   if (f.id==='buy'){
-    const p=byId(f.dataset.id); let car='', variant='';
-    if (p.universal){ if (p.variants){ variant=$('#varSel').value; if (!variant){ $('#varErr').textContent='בחרו גרסה.'; $('#varSel').focus(); return; } } }
+    const p=byId(f.dataset.id); let car='', variant='', v;
+    if (isKw(p)){
+      if (!$('#kwSel')){ const m=$('#fMake'); if (m){ m.scrollIntoView({behavior:'smooth',block:'center'}); m.focus({preventScroll:true}); hydrateFinder().then(()=>{ $('#fErr').textContent='בחרו רכב כדי להזמין את המק״ט הנכון.'; }); } return; }
+      v=kwSelected(); if (!v){ $('#varErr').textContent='בחרו גרסה.'; $('#kwSel').focus(); return; }
+      const all=kwForVeh().get(p.id), lab=all.length>1?' · '+kwLabels(all)[all.findIndex(x=>x.sku===v.sku)]:''; variant=v.sku; v={sku:v.sku, price:v.price, label:vehName(state.veh)+lab};
+    }
+    else if (p.universal){ if (p.variants){ variant=$('#varSel').value; if (!variant){ $('#varErr').textContent='בחרו גרסה.'; $('#varSel').focus(); return; } } }
     else { car=$('#fitSel').value; if (!car){ $('#fitErr').textContent='בחרו רכב כדי לוודא שהחלק מתאים.'; $('#fitSel').focus(); return; } }
     const qty=Math.max(1,Math.min(9,parseInt($('#qtyIn').value)||1));
-    const ex=cart.find(i=>i.id===p.id&&i.car===car&&(i.variant||'')===variant); if (ex) ex.qty=Math.min(9,ex.qty+qty); else cart.push({id:p.id,car,variant,qty});
+    const ex=cart.find(i=>i.id===p.id&&i.car===car&&(i.variant||'')===variant); if (ex) ex.qty=Math.min(9,ex.qty+qty); else cart.push({id:p.id,car,variant,qty,...(v?{v}:{})});
     save(); renderCart(); openCart();
   }
   if (f.id==='leadForm') submitLead(f);
